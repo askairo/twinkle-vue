@@ -78,9 +78,10 @@ try {
 
   await page.goto(`${origin}/definitions`)
   await page.getByRole('heading', { name: '流程定义', exact: true }).waitFor()
+  await page.getByText('高级入口：直接导入并部署可信 BPMN 文件', { exact: true }).click()
   await page.locator('input[type=file]').setInputFiles(path.join(backend, 'twinkle-activiti/src/main/resources/processes/twinkle-application.bpmn20.xml'))
   await page.getByRole('button', { name: '部署新版本', exact: true }).click()
-  await page.getByRole('status').filter({ hasText: '流程已部署' }).waitFor()
+  await page.getByRole('status').filter({ hasText: '流程新版本已部署' }).waitFor()
   await page.locator('tbody').getByText(/^v[2-9][0-9]*$/).first().waitFor()
   mark('administrator BPMN import creates a real engine definition version')
 

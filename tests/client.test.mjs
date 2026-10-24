@@ -5,7 +5,7 @@ import ts from 'typescript'
 
 const source = await readFile(new URL('../src/api/client.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
-const { request, ApiError } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
+const { request, requestXml, ApiError } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 let events
 beforeEach(() => {
   const storage = new Map()
@@ -60,6 +60,23 @@ test('multipart upload preserves FormData and lets the browser set its boundary'
   assert.equal((await request('/oss/upload', { method: 'POST', body: form })).data, 'sample-file-id')
 })
 
+test('XML transport shares header auth, escapes resource names and returns raw XML', async () => {
+  sessionStorage.setItem('twinkle.token','test-token')
+  globalThis.fetch=async(url,options)=>{assert.equal(options.headers.Authorization,'Bearer test-token');assert.equal(url.searchParams.get('resourceName'),'a & b.bpmn');return new Response('<definitions/>',{headers:{'Content-Type':'application/xml;charset=UTF-8'}})}
+  assert.equal(await requestXml('/processDefinition/getDefinitionXML',{query:{resourceName:'a & b.bpmn'}}),'<definitions/>')
+})
+test('XML rejects JSON business errors and clears HTTP/business expired credentials', async () => {
+  sessionStorage.setItem('twinkle.token','test-token')
+  globalThis.fetch=async()=>Response.json({code:401,msg:'expired'})
+  await assert.rejects(requestXml('/xml'),/expired/);assert.equal(sessionStorage.getItem('twinkle.token'),null)
+  globalThis.fetch=async()=>new Response('not xml',{status:401});await assert.rejects(requestXml('/xml'))
+})
+test('XML rejects HTML and streaming overflow, even without Content-Length', async () => {
+  globalThis.fetch=async()=>new Response('<html/>',{headers:{'Content-Type':'text/html'}})
+  await assert.rejects(requestXml('/xml'),/XML/)
+  globalThis.fetch=async()=>new Response('abcdef',{headers:{'Content-Type':'application/xml'}})
+  await assert.rejects(requestXml('/xml',{},5),/2MiB/)
+})
 test('server validation failures and network errors never become fake success', async () => {
   globalThis.fetch = async () => Response.json({ code: 500, msg: 'Validation failed' })
   await assert.rejects(request('/system/user/list'), /Validation failed/)

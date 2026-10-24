@@ -23,7 +23,7 @@ const links = computed(() => [
   { path: '/workflow', title: '审批查询', icon: Workflow, allowed: session.loaded },
 ].filter(link => link.allowed))
 async function logout() {
-  try { await session.logout() } catch { /* Local credentials are cleared even if the service is unavailable. */ }
+  try { if (!(await session.logout())) return } catch { /* Local credentials are cleared even if the service is unavailable. */ }
   await router.replace('/login')
 }
 </script>

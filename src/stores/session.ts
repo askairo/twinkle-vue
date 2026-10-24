@@ -1,19 +1,22 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { sessionApi, type User, type Menu } from '../api/session'
+import { activateDraftContext, clearActiveDraft, confirmDraftLogout, draftContext } from '../features/designer/drafts'
 
 export const useSession = defineStore('session', () => {
   const user = ref<User | null>(null)
   const permissions = ref<string[]>([])
   const menus = ref<Menu[]>([])
   const loaded = ref(false)
-  function clear() {
+  function clear(broadcast = true) {
+    clearActiveDraft(broadcast)
     sessionStorage.removeItem('twinkle.token')
     user.value = null; permissions.value = []; menus.value = []; loaded.value = false
   }
   async function load() {
     const [info, routes] = await Promise.all([sessionApi.info(), sessionApi.menus()])
     user.value = info.user as User
+    activateDraftContext(draftContext(window.location.origin, import.meta.env.VITE_API_BASE || '/api', import.meta.env.VITE_DRAFT_SCOPE || '', user.value.userId))
     permissions.value = Array.isArray(info.permissions) ? info.permissions as string[] : []
     menus.value = routes.data || []
     loaded.value = true
@@ -25,7 +28,9 @@ export const useSession = defineStore('session', () => {
     try { await load() } catch (error) { clear(); throw error }
   }
   async function logout() {
+    if (!confirmDraftLogout()) return false
     try { await sessionApi.logout() } finally { clear() }
+    return true
   }
   function can(permission: string) {
     return permissions.value.includes('*:*:*') || permissions.value.includes(permission)

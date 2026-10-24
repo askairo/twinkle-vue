@@ -1,6 +1,6 @@
 import { request } from './client'
 
-export interface User { userId: number; userName: string; nickName: string; avatar?: string }
+export interface User { userId: number | string; userName: string; nickName: string; avatar?: string }
 export interface Menu { path: string; name?: string; hidden?: boolean; component?: string; meta?: { title?: string; icon?: string }; children?: Menu[] }
 
 export const sessionApi = {

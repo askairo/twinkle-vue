@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:activiti="http://activiti.org/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="https://twinkle.local/workflow">
+  <process id="twinkleApplication" name="Twinkle 通用申请" isExecutable="true">
+    <startEvent id="start" name="开始" />
+    <userTask id="task_applicant_node" name="填写申请" activiti:assignee="${applicant}" activiti:formKey="1" />
+    <userTask id="task_review" name="初审" activiti:assignee="${reviewer}" activiti:formKey="2" activiti:skipExpression="${skipReview == true}" />
+    <userTask id="task_approval" name="审批" activiti:assignee="${approver}" activiti:formKey="3" />
+    <endEvent id="end" name="结束" />
+    <sequenceFlow id="flow_start" sourceRef="start" targetRef="task_applicant_node" />
+    <sequenceFlow id="flow_apply" sourceRef="task_applicant_node" targetRef="task_review" />
+    <sequenceFlow id="flow_review" sourceRef="task_review" targetRef="task_approval" />
+    <sequenceFlow id="flow_approve" sourceRef="task_approval" targetRef="end" />
+  </process>
+  <bpmndi:BPMNDiagram id="diagram_twinkle"><bpmndi:BPMNPlane id="plane_twinkle" bpmnElement="twinkleApplication">
+    <bpmndi:BPMNShape id="shape_start" bpmnElement="start"><dc:Bounds x="80" y="140" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="shape_apply" bpmnElement="task_applicant_node"><dc:Bounds x="170" y="118" width="120" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="shape_review" bpmnElement="task_review"><dc:Bounds x="350" y="118" width="120" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="shape_approval" bpmnElement="task_approval"><dc:Bounds x="530" y="118" width="120" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="shape_end" bpmnElement="end"><dc:Bounds x="710" y="140" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="edge_start" bpmnElement="flow_start"><di:waypoint x="116" y="158" /><di:waypoint x="170" y="158" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="edge_apply" bpmnElement="flow_apply"><di:waypoint x="290" y="158" /><di:waypoint x="350" y="158" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="edge_review" bpmnElement="flow_review"><di:waypoint x="470" y="158" /><di:waypoint x="530" y="158" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="edge_approval" bpmnElement="flow_approve"><di:waypoint x="650" y="158" /><di:waypoint x="710" y="158" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</definitions>

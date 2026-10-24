@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSession } from './stores/session'
+import { isDraftRevocation } from './features/designer/drafts'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -27,6 +28,9 @@ router.beforeEach(async to => {
   return true
 })
 router.afterEach(to => { document.title = `Twinkle · ${String(to.meta.title || '登录')}` })
+window.addEventListener('storage', event => {
+  if (isDraftRevocation(event)) { useSession().clear(false); void router.replace('/login') }
+})
 window.addEventListener('twinkle:unauthorized', () => {
   useSession().clear()
   void router.replace('/login')
