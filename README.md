@@ -6,6 +6,8 @@ Vue 3 / TypeScript / Vite / Tailwind CSS 4；自有 Twinkle 品牌与响应式�
 
 ## 已接入
 
+- 工作台与登录页主题按钮：亮色/暗色/跟随系统，默认系统并本机记忆；共享页面、表格、表单、弹窗适配，BPMN保留浅色纸面和原图配色。详[主题说明](docs/theme.md)。
+
 - 验证码、登录、身份恢复、服务菜单与权限。
 - 人员、组织、岗位、角色、菜单、字典类型/值、系统配置的真实查询和增删改。菜单/部门支持树形表格、展开折叠、搜索保留可见祖先，父级选项分层并排除自身/后代；角色授权不新增级联，见[树形展示](docs/system-tree-views.md)。
 - 私有文件上传、授权下载。
@@ -38,7 +40,8 @@ npm run test:e2e
 npm run test:e2e -- --read-only
 ```
 
-- 当前31项JSON/XML客户端、草稿/模型及树工具测试；类型检查与构建通过，设计器按需加载chunk仍有约600kB提示。
+- 当前40项JSON/XML客户端、草稿/模型、树工具及主题测试；类型检查与构建通过，设计器按需加载chunk仍有约600kB提示。
+- 主题11组真实Chrome合成交互运行`npm run test:theme`；生产构建与script-src self验证运行`npm run test:theme:production`，包含完整存储拒绝回退。
 - 树形页面10组真实Chrome合成契约运行`npm run test:trees`；连接明确选定独立开发后端的只读检查为`npm run test:trees:live`，不写管理记录。
 - 多人新增真实独立账号UI验证可运行`npm run test:multi:browser`（需显式TWINKLE_BACKEND_DIR及专用后端）。
 - 13组真实Chrome/画布合成接口契约测试（不是引擎认证）；另7组真实设计器→Activiti场景，包括新版本、旧在途绑定、驳回/重提/跳过/历史、67表/迁移不变。分别运行`npm run test:designer`、`npm run test:designer:engine`，后者要求显式`TWINKLE_BACKEND_DIR`和守卫通过的专用13384环境。

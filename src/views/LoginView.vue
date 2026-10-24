@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ArrowRight, Sparkles, ShieldCheck, RefreshCw } from '@lucide/vue'
 import { sessionApi } from '../api/session'
 import { useSession } from '../stores/session'
+import ThemeButton from '../features/theme/ThemeButton.vue'
 
 const session = useSession()
 const router = useRouter()
@@ -47,7 +48,8 @@ onMounted(captcha)
       <div class="relative max-w-lg"><p class="mb-6 text-xs tracking-[0.3em] text-indigo-300">BUILD SOMETHING BRIGHT.</p><h1 class="text-6xl leading-[1.15] font-semibold tracking-tight">让好的想法，<br /><span class="text-indigo-300">有一个好的起点。</span></h1><p class="mt-7 max-w-md text-base leading-8 text-slate-400">从可靠的基础开始。将身份、权限、流程和日常协作，收进一个清晰的工作空间。</p></div>
       <div class="relative flex items-center gap-2 text-xs text-slate-500"><ShieldCheck :size="16" /> 自有数据 · 清晰权限 · 可扩展架构</div>
     </section>
-    <section class="flex items-center justify-center p-6 sm:p-12">
+    <section class="relative flex items-center justify-center p-6 sm:p-12">
+      <div class="absolute right-5 top-5 sm:right-10 sm:top-8"><ThemeButton /></div>
       <div class="w-full max-w-sm"><div class="mb-12 flex items-center gap-2 font-semibold lg:hidden"><Sparkles class="text-indigo-600" /> Twinkle</div><p class="eyebrow">WELCOME TO TWINKLE</p><h2 class="mt-4 text-3xl font-semibold tracking-tight">欢迎回来</h2><p class="mt-3 text-sm text-slate-500">登录你的 Twinkle 工作空间。</p>
         <form class="mt-10 space-y-5" @submit.prevent="submit">
           <div><label class="mb-2 block text-sm font-medium" for="username">用户名</label><input id="username" v-model="username" class="field" autocomplete="username" required maxlength="30" placeholder="输入你的用户名" /></div>

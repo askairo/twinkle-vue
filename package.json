@@ -17,7 +17,9 @@
     "test:designer:engine": "node tests/designer-engine.mjs",
     "test:multi:browser": "node tests/multi-approver-browser.mjs",
     "test:trees": "node tests/system-tree-browser.mjs",
-    "test:trees:live": "node tests/system-tree-live.mjs"
+    "test:trees:live": "node tests/system-tree-live.mjs",
+    "test:theme": "node tests/theme-browser.mjs",
+    "test:theme:production": "npm run build && node tests/theme-production.mjs"
   },
   "dependencies": {
     "@lucide/vue": "1.61.0",

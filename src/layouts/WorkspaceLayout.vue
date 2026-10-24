@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Sparkles, LayoutDashboard, Users, ShieldCheck, Building2, BookOpen, Workflow, Menu as MenuIcon, LogOut, ChevronRight, SlidersHorizontal, ListTree, Briefcase, Paperclip } from '@lucide/vue'
 import { useSession } from '../stores/session'
+import ThemeButton from '../features/theme/ThemeButton.vue'
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
@@ -36,7 +37,7 @@ async function logout() {
       <nav aria-label="主导航" class="min-h-0 space-y-1.5 overflow-y-auto"><RouterLink v-for="link in links" :key="link.path" :to="link.path" :class="route.path === link.path ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition" @click="open = false"><component :is="link.icon" :size="18" />{{ link.title }}<ChevronRight v-if="route.path === link.path" :size="14" class="ml-auto" /></RouterLink></nav>
       <div class="mt-auto shrink-0 rounded-xl bg-slate-50 p-4"><p class="text-xs font-semibold text-slate-700">为下一次创造做好准备</p><p class="mt-2 text-xs leading-5 text-slate-400">可靠基座，轻盈体验。<br />Twinkle Scaffold · 0.1</p></div>
     </aside>
-    <header class="flex h-20 items-center justify-between border-b border-slate-200/80 bg-white/85 px-5 sm:px-10"><div class="flex items-center gap-3"><button class="button-secondary p-2 lg:hidden" aria-label="打开导航" :aria-expanded="open" @click="open = !open"><MenuIcon :size="18" /></button><span class="text-sm text-slate-400">Twinkle</span><span class="text-slate-300">/</span><span class="text-sm font-medium">{{ route.meta.title }}</span></div><div class="flex items-center gap-4"><span class="hidden text-xs text-slate-400 sm:block">{{ session.user?.nickName || session.user?.userName }}</span><span class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">{{ (session.user?.nickName || 'T').slice(0, 1) }}</span><button aria-label="退出登录" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900" @click="logout"><LogOut :size="18" /></button></div></header>
+    <header class="flex h-20 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-5 sm:px-10"><div class="flex min-w-0 items-center gap-3"><button class="button-secondary p-2 lg:hidden" aria-label="打开导航" :aria-expanded="open" @click="open = !open"><MenuIcon :size="18" /></button><span class="hidden text-sm text-slate-400 md:inline">Twinkle</span><span class="hidden text-slate-300 md:inline">/</span><span class="truncate text-sm font-medium">{{ route.meta.title }}</span></div><div class="flex shrink-0 items-center gap-2"><ThemeButton /><span class="hidden text-xs text-slate-400 lg:block">{{ session.user?.nickName || session.user?.userName }}</span><span class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">{{ (session.user?.nickName || 'T').slice(0, 1) }}</span><button aria-label="退出登录" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900" @click="logout"><LogOut :size="18" /></button></div></header>
     <main id="main" class="mx-auto max-w-7xl p-5 sm:p-10"><RouterView /></main>
   </div>
 </template>
