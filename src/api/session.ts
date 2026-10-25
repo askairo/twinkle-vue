@@ -6,7 +6,7 @@ export interface Menu { path: string; name?: string; hidden?: boolean; component
 export const sessionApi = {
   captcha: () => request('/captchaImage', { anonymous: true }),
   login: (body: { username: string; password: string; code: string; uuid: string }) => request('/login', { method: 'POST', body, anonymous: true }),
-  info: () => request('/getInfo'),
+  info: (signal?: AbortSignal) => request('/getInfo', { signal }),
   menus: () => request<Menu[]>('/getRouters'),
   logout: () => request('/logout', { method: 'POST' }),
 }

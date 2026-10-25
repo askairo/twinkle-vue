@@ -17,6 +17,13 @@
     "test:designer:engine": "node tests/designer-engine.mjs",
     "test:multi:browser": "node tests/multi-approver-browser.mjs",
     "test:trees": "node tests/system-tree-browser.mjs",
+    "test:supplier:drawer": "node tests/supplier-drawer-browser.mjs",
+    "test:pagination": "node tests/pagination-browser.mjs",
+    "test:ui": "node tests/pagination-browser.mjs",
+    "test:tabs": "node tests/workspace-tabs-browser.mjs",
+    "test:header": "node tests/header-experience-browser.mjs",
+    "test:progress": "node tests/workflow-progress-browser.mjs",
+    "test:theme:neutral": "node tests/neutral-theme-browser.mjs",
     "test:trees:live": "node tests/system-tree-live.mjs",
     "test:theme": "node tests/theme-browser.mjs",
     "test:theme:production": "npm run build && node tests/theme-production.mjs"

@@ -22,9 +22,9 @@
     root.dataset.theme = state.effective
     root.dataset.themePreference = state.preference
     root.style.colorScheme = state.effective
-    root.style.backgroundColor = state.effective === 'dark' ? '#0b1220' : '#f6f7fb'
+    root.style.backgroundColor = state.effective === 'dark' ? '#181818' : '#fafafa'
     var meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', state.effective === 'dark' ? '#0b1220' : '#f6f7fb')
+    if (meta) meta.setAttribute('content', state.effective === 'dark' ? '#181818' : '#fafafa')
     listeners.forEach(function (listener) { listener(state) })
     function releaseTransitions() { if (root.classList && transitionVersion === version) root.classList.remove('theme-applying') }
     if (window.requestAnimationFrame) window.requestAnimationFrame(function () { window.requestAnimationFrame(releaseTransitions) })

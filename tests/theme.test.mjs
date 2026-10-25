@@ -18,8 +18,8 @@ function fixture({ saved, dark = false, blockedRead = false, blockedWrite = fals
 test('external bootstrap applies stored dark preference before app load and sets browser UI color', () => {
   const f = fixture({ saved: 'dark' })
   assert.equal(f.root.dataset.theme, 'dark'); assert.equal(f.root.dataset.themePreference, 'dark')
-  assert.equal(f.root.style.colorScheme, 'dark'); assert.equal(f.root.style.backgroundColor, '#0b1220')
-  assert.equal(f.meta.content, '#0b1220')
+  assert.equal(f.root.style.colorScheme, 'dark'); assert.equal(f.root.style.backgroundColor, '#181818')
+  assert.equal(f.meta.content, '#181818')
 })
 test('default/invalid preferences follow system and live system changes notify subscribers', () => {
   for (const saved of [undefined, 'unknown', '<script>']) {

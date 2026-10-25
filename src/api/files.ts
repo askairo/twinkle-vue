@@ -6,10 +6,10 @@ export async function upload(file: File) {
 }
 
 /** Downloads through the authenticated API, never placing the token in a URL. */
-export async function download(fileId: string) {
+export async function download(fileId: string, signal?: AbortSignal) {
   const base = import.meta.env.VITE_API_BASE || '/api'
   const response = await fetch(`${base}/oss/download?fileId=${encodeURIComponent(fileId)}`, {
-    headers: { Authorization: `Bearer ${sessionStorage.getItem('twinkle.token') || ''}` }, signal: AbortSignal.timeout(30_000),
+    headers: { Authorization: `Bearer ${sessionStorage.getItem('twinkle.token') || ''}` }, signal: signal ? AbortSignal.any([signal,AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   })
   if (response.headers.get('content-type')?.includes('application/json')) {
     const result = await response.json()

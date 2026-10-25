@@ -42,8 +42,8 @@ onMounted(captcha)
 
 <template>
   <main class="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-    <section class="relative hidden overflow-hidden bg-slate-950 p-14 text-white lg:flex lg:flex-col lg:justify-between">
-      <div class="pointer-events-none absolute -left-32 top-32 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl" />
+    <section class="brand-panel relative hidden overflow-hidden bg-slate-950 p-14 text-white lg:flex lg:flex-col lg:justify-between">
+      <div class="brand-glow pointer-events-none absolute -left-32 top-32 h-96 w-96 rounded-full blur-3xl" />
       <a href="/" class="relative flex w-fit items-center gap-3 text-xl font-semibold tracking-tight"><Sparkles class="text-indigo-300" :size="30" /> Twinkle<span class="ml-2 rounded-full border border-white/15 px-2.5 py-1 text-[10px] tracking-widest text-slate-400">WORKSPACE</span></a>
       <div class="relative max-w-lg"><p class="mb-6 text-xs tracking-[0.3em] text-indigo-300">BUILD SOMETHING BRIGHT.</p><h1 class="text-6xl leading-[1.15] font-semibold tracking-tight">让好的想法，<br /><span class="text-indigo-300">有一个好的起点。</span></h1><p class="mt-7 max-w-md text-base leading-8 text-slate-400">从可靠的基础开始。将身份、权限、流程和日常协作，收进一个清晰的工作空间。</p></div>
       <div class="relative flex items-center gap-2 text-xs text-slate-500"><ShieldCheck :size="16" /> 自有数据 · 清晰权限 · 可扩展架构</div>

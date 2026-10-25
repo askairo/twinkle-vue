@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { sessionApi, type User, type Menu } from '../api/session'
+import { workspace } from '../features/workspace/runtime'
 import { activateDraftContext, clearActiveDraft, confirmDraftLogout, draftContext } from '../features/designer/drafts'
 
 export const useSession = defineStore('session', () => {
@@ -9,6 +10,7 @@ export const useSession = defineStore('session', () => {
   const menus = ref<Menu[]>([])
   const loaded = ref(false)
   function clear(broadcast = true) {
+    workspace.reset()
     clearActiveDraft(broadcast)
     sessionStorage.removeItem('twinkle.token')
     user.value = null; permissions.value = []; menus.value = []; loaded.value = false
@@ -27,6 +29,11 @@ export const useSession = defineStore('session', () => {
     sessionStorage.setItem('twinkle.token', result.token)
     try { await load() } catch (error) { clear(); throw error }
   }
+  async function refreshUser(signal?:AbortSignal) {
+    const owner=user.value?.userId,token=sessionStorage.getItem('twinkle.token'),result=await sessionApi.info(signal),next=result.user as User
+    if(token!==sessionStorage.getItem('twinkle.token')||!next||String(next.userId)!==String(owner)||String(user.value?.userId)!==String(owner))throw new Error('会话已变化，请重新登录。')
+    user.value=next
+  }
   async function logout() {
     if (!confirmDraftLogout()) return false
     try { await sessionApi.logout() } finally { clear() }
@@ -35,5 +42,5 @@ export const useSession = defineStore('session', () => {
   function can(permission: string) {
     return permissions.value.includes('*:*:*') || permissions.value.includes(permission)
   }
-  return { user, menus, permissions, loaded, clear, load, login, logout, can }
+  return { user, menus, permissions, loaded, clear, load, login, logout, refreshUser, can }
 })

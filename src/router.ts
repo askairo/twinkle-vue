@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSession } from './stores/session'
 import { isDraftRevocation } from './features/designer/drafts'
+import { workspace } from './features/workspace/runtime'
+import { workspaceMenus, hasSupplierMenu } from './features/workspace/model'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -11,6 +13,11 @@ export const router = createRouter({
       { path: 'system/:resource', component: () => import('./views/SystemListView.vue'), meta: { title: '系统管理' } },
       { path: 'workflow', component: () => import('./views/WorkflowView.vue'), meta: { title: '审批查询' } },
       { path: 'applications', component: () => import('./views/ApplicationsView.vue'), meta: { title: '通用申请' } },
+      { path: 'suppliers', component: () => import('./views/SuppliersView.vue'), meta: { title: '供应商准入' }, children: [
+        { path: 'new', component: () => import('./views/SupplierEditView.vue'), meta: { title: '新增供应商' } },
+        { path: ':id/edit', component: () => import('./views/SupplierEditView.vue'), meta: { title: '编辑供应商' } },
+        { path: ':id', component: () => import('./views/SupplierDetailView.vue'), meta: { title: '供应商详情' } },
+      ] },
       { path: 'definitions', component: () => import('./views/DefinitionsView.vue'), meta: { title: '流程定义' } },
       { path: 'files', component: () => import('./views/FilesView.vue'), meta: { title: '文件存储' } },
       { path: ':pathMatch(.*)*', component: () => import('./views/NotFoundView.vue'), meta: { title: '尚未接入' } },
@@ -25,9 +32,11 @@ router.beforeEach(async to => {
   if (!session.loaded) {
     try { await session.load() } catch { session.clear(); return { path: '/login' } }
   }
+  const allowed=workspaceMenus.filter(menu=>(!menu.permission||session.can(menu.permission))&&(!menu.supplier||hasSupplierMenu(session.menus))).map(menu=>menu.path)
+  workspace.ensure(session.user!.userId,allowed,to.path)
   return true
 })
-router.afterEach(to => { document.title = `Twinkle · ${String(to.meta.title || '登录')}` })
+router.afterEach((to,_from,failure) => { if(!failure&&to.path!=='/login')workspace.accept(to); document.title = `Twinkle · ${String(to.meta.title || '登录')}` })
 window.addEventListener('storage', event => {
   if (isDraftRevocation(event)) { useSession().clear(false); void router.replace('/login') }
 })

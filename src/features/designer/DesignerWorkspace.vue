@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onActivated, onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import Modeler from 'bpmn-js/lib/Modeler'
 import Viewer from 'bpmn-js/lib/NavigatedViewer'
@@ -9,6 +9,7 @@ import { request, requestXml } from '../../api/client'
 import { activeDraftContext, assertXmlEnvelope, deleteDraft, loadDraft, registerLogoutGuard, saveDraft } from './drafts'
 import { activitiDescriptor, inspectXml, validateProcess, multiConfig, approvalCondition, type ApprovalMode, type BpmnElement, type Issue } from './model'
 import { designerTools } from './tools'
+import { useWorkspaceState, useWorkspaceLeave } from '../workspace/context'
 import applicationXml from './application.bpmn?raw'
 import multiApplicationXml from './application-multi.bpmn?raw'
 import type { Definition } from '../../api/definitions'
@@ -55,8 +56,10 @@ function pendingFields() {
 function assertSession() {
   if (!alive || !authenticated() || (context && activeDraftContext()?.identity !== context.identity)) throw new Error('会话已变化，不能保存原账号的草稿。')
 }
-function confirmLeave() { return !authenticated() || !(dirty.value || pendingFields()) || window.confirm('流程尚未保存或导出，离开会丢失当前修改。确认离开？') }
-onBeforeRouteLeave(confirmLeave)
+const workspaceLeave=useWorkspaceLeave()
+useWorkspaceState(()=>({dirty:authenticated()&&(dirty.value||pendingFields()),busy:busy.value,logoutSensitive:true}))
+function confirmLeave() { return workspaceLeave() || !authenticated() || !(dirty.value || pendingFields()) || window.confirm('流程尚未保存或导出，离开会丢失当前修改。确认离开？') }
+onBeforeRouteLeave(to=>workspaceLeave(to)||confirmLeave())
 function close() { if (confirmLeave()) emit('close') }
 function beforeUnload(event: BeforeUnloadEvent) { if (authenticated() && (dirty.value || pendingFields())) { event.preventDefault(); event.returnValue = '' } }
 function lostSession() { dirty.value = false; originalXml = ''; instance?.clear(); blocked.value = true }
@@ -187,7 +190,7 @@ async function deploy() {
 onMounted(async () => {
   await nextTick()
   createInstance(!!props.readOnly)
-  unregister = registerLogoutGuard(() => window.confirm('退出会清除当前账号/环境的本地流程草稿和编辑内容。请先导出 XML；确认退出？'))
+  unregister = registerLogoutGuard(() => workspaceLeave() || window.confirm('退出会清除当前账号/环境的本地流程草稿和编辑内容。请先导出 XML；确认退出？'))
   window.addEventListener('beforeunload', beforeUnload); window.addEventListener('twinkle:unauthorized', lostSession)
   if (props.definition) {
     busy.value = true
@@ -199,6 +202,7 @@ onMounted(async () => {
     if (props.restore && alive) { dirty.value = false; await restore() }
   }
 })
+onActivated(async()=>{await nextTick();if(instance&&alive)service('canvas').resized()})
 onBeforeUnmount(() => { alive = false; controller.abort(); unregister?.(); window.removeEventListener('beforeunload', beforeUnload); window.removeEventListener('twinkle:unauthorized', lostSession); instance?.destroy() })
 </script>
 <template>
