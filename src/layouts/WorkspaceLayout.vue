@@ -13,7 +13,7 @@ import { workspace, type WorkspaceTab } from '../features/workspace/runtime'
 const session=useSession(),route=useRoute(),router=useRouter(),open=ref(false),personal=ref<InstanceType<typeof PersonalCenter>>()
 const {tabs,notice,active:activeTab}=workspace
 const icons={home:LayoutDashboard,users:Users,shield:ShieldCheck,building:Building2,book:BookOpen,workflow:Workflow,tree:ListTree,settings:SlidersHorizontal,briefcase:Briefcase,file:Paperclip}
-const links=computed(()=>workspaceMenus.filter(menu=>(!menu.permission||session.can(menu.permission))&&(!menu.supplier||hasSupplierMenu(session.menus))).map(menu=>({...menu,icon:icons[menu.icon as keyof typeof icons]})))
+const links=computed(()=>workspaceMenus.filter(menu=>(!menu.permission||session.can(menu.permission))&&(!menu.supplier||hasSupplierMenu(session.menus))&&(!menu.reports||session.exportsEnabled)).map(menu=>({...menu,icon:icons[menu.icon as keyof typeof icons]})))
 const factories=new Map<string,Component>()
 function hostName(tab:WorkspaceTab){return 'WorkspacePage_'+workspace.epoch.value+'_'+tab.key.replace(/[^a-z0-9]/gi,'_')+'_'+tab.version}
 const included=computed(()=>tabs.value.map(hostName))

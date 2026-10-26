@@ -13,6 +13,7 @@ export interface SupplierApproval { progress: SupplierStep[]; tasks: ApprovalPar
 const base = '/biz/suppliers'
 function required<T>(data: T | undefined): T { if (data === undefined) throw new ApiError('供应商服务返回数据不完整，请刷新重试。', 502); return data }
 export const suppliersApi = {
+  export: async (query:SupplierQuery,signal?:AbortSignal) => required((await request<string>(`${base}/export`,{method:'POST',query:{keyword:query.keyword,status:query.status,createdFrom:query.createdFrom,createdTo:query.createdTo},signal})).data),
   list: (query: SupplierQuery, signal?: AbortSignal) => request<Supplier>(base, { query: { ...query }, signal }),
   counts: async (query: SupplierQuery, signal?: AbortSignal) => required((await request<{ status: string; count: number }[]>(`${base}/tabs`, { query: { ...query }, signal })).data),
   detail: async (id: string, signal?: AbortSignal) => required((await request<Supplier>(`${base}/${encodeURIComponent(id)}`, { signal })).data),

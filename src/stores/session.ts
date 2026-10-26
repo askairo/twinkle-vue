@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { sessionApi, type User, type Menu } from '../api/session'
 import { workspace } from '../features/workspace/runtime'
+import { reportsApi } from '../api/reports'
 import { activateDraftContext, clearActiveDraft, confirmDraftLogout, draftContext } from '../features/designer/drafts'
 
 export const useSession = defineStore('session', () => {
@@ -9,14 +10,17 @@ export const useSession = defineStore('session', () => {
   const permissions = ref<string[]>([])
   const menus = ref<Menu[]>([])
   const loaded = ref(false)
+  const exportsEnabled = ref(false)
   function clear(broadcast = true) {
     workspace.reset()
     clearActiveDraft(broadcast)
     sessionStorage.removeItem('twinkle.token')
-    user.value = null; permissions.value = []; menus.value = []; loaded.value = false
+    user.value = null; permissions.value = []; menus.value = []; loaded.value = false; exportsEnabled.value=false
   }
   async function load() {
-    const [info, routes] = await Promise.all([sessionApi.info(), sessionApi.menus()])
+    const token=sessionStorage.getItem('twinkle.token')
+    const [info, routes, reports] = await Promise.all([sessionApi.info(), sessionApi.menus(), reportsApi.available().catch(()=>false)])
+    exportsEnabled.value=token===sessionStorage.getItem('twinkle.token')&&reports
     user.value = info.user as User
     activateDraftContext(draftContext(window.location.origin, import.meta.env.VITE_API_BASE || '/api', import.meta.env.VITE_DRAFT_SCOPE || '', user.value.userId))
     permissions.value = Array.isArray(info.permissions) ? info.permissions as string[] : []
@@ -42,5 +46,5 @@ export const useSession = defineStore('session', () => {
   function can(permission: string) {
     return permissions.value.includes('*:*:*') || permissions.value.includes(permission)
   }
-  return { user, menus, permissions, loaded, clear, load, login, logout, refreshUser, can }
+  return { user, menus, permissions, loaded, exportsEnabled, clear, load, login, logout, refreshUser, can }
 })

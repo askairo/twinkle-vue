@@ -20,6 +20,7 @@ export const router = createRouter({
       ] },
       { path: 'definitions', component: () => import('./views/DefinitionsView.vue'), meta: { title: '流程定义' } },
       { path: 'files', component: () => import('./views/FilesView.vue'), meta: { title: '文件存储' } },
+      { path: 'exports', component: () => import('./views/ExportsView.vue'), meta: { title: '导出中心' } },
       { path: ':pathMatch(.*)*', component: () => import('./views/NotFoundView.vue'), meta: { title: '尚未接入' } },
     ] },
   ],
@@ -32,7 +33,7 @@ router.beforeEach(async to => {
   if (!session.loaded) {
     try { await session.load() } catch { session.clear(); return { path: '/login' } }
   }
-  const allowed=workspaceMenus.filter(menu=>(!menu.permission||session.can(menu.permission))&&(!menu.supplier||hasSupplierMenu(session.menus))).map(menu=>menu.path)
+  const allowed=workspaceMenus.filter(menu=>(!menu.permission||session.can(menu.permission))&&(!menu.supplier||hasSupplierMenu(session.menus))&&(!menu.reports||session.exportsEnabled)).map(menu=>menu.path)
   workspace.ensure(session.user!.userId,allowed,to.path)
   return true
 })

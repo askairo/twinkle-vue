@@ -1,5 +1,5 @@
 export const MAX_WORKSPACE_TABS = 8
-export interface WorkspaceMenu {path:string; title:string; permission?:string; icon:string; supplier?:boolean}
+export interface WorkspaceMenu {path:string; title:string; permission?:string; icon:string; supplier?:boolean; reports?:boolean}
 export const workspaceMenus: WorkspaceMenu[] = [
  {path:'/',title:'工作台',icon:'home'},
  {path:'/system/user',title:'人员管理',permission:'system:user:list',icon:'users'},
@@ -14,6 +14,7 @@ export const workspaceMenus: WorkspaceMenu[] = [
  {path:'/suppliers',title:'供应商准入',permission:'supplier:list',icon:'building',supplier:true},
  {path:'/definitions',title:'流程定义',permission:'activiti:definition:manage',icon:'tree'},
  {path:'/files',title:'文件存储',icon:'file'},
+ {path:'/exports',title:'导出中心',icon:'file',reports:true},
  {path:'/workflow',title:'审批查询',icon:'workflow'},
 ]
 interface MenuTree {path:string;children?:MenuTree[]}
