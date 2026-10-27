@@ -1,5 +1,7 @@
 import { shallowRef } from 'vue'
 import type {TodoGroup,TodoAction,BusinessType} from '../../api/workbench'
+/** Only a validated server distinct-document total may become a numeric badge. */
+export function todoBadge(total:number|undefined){return total!==undefined&&Number.isSafeInteger(total)&&total>0?(total>99?'99+':String(total)):''}
 export const businessLabels={supplier:'供应商准入',application:'通用申请'}
 export const actionLabels={approve:'待我审批',resubmit:'退回待修改'}
 export const todoHandoff=shallowRef<{businessType:BusinessType;action:TodoAction;personParam:string[];epoch:number;nonce:number}>()

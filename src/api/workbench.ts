@@ -15,7 +15,16 @@ function validate(data:TodoGroup[]|undefined):TodoGroup[]{
  }
  return data
 }
+export interface TodoSnapshot {groups:TodoGroup[];total?:number}
+/** Distinct documents must lie between per-business largest action and the sum of all actions. */
+function validateTotal(groups:TodoGroup[],total:unknown,required:boolean):number|undefined {
+ if(total===undefined&&!required)return undefined
+ let minimum=0,maximum=0
+ for(const group of groups){minimum+=Math.max(...group.actions.map(item=>item.count));maximum+=group.actions.reduce((sum,item)=>sum+item.count,0)}
+ if(typeof total!=='number'||!Number.isSafeInteger(total)||total<0||!Number.isSafeInteger(maximum)||total<minimum||total>maximum)throw new ApiError('待办总数不完整，请重新读取。',502)
+ return total
+}
 export const workbenchApi={
  async available(signal?:AbortSignal){const data=(await request<{enabled:boolean;version:number}>('/workbench/capabilities',{signal})).data;return data?.enabled===true&&Number.isInteger(data.version)&&data.version>=2},
- async summary(signal?:AbortSignal):Promise<TodoGroup[]>{return validate((await request<TodoGroup[]>('/workbench/todos',{signal})).data)}
+ async summary(signal?:AbortSignal,requireTotal=false):Promise<TodoSnapshot>{const response=await request<TodoGroup[]>('/workbench/todos',{signal}),groups=validate(response.data);return{groups,total:validateTotal(groups,response.todoTotal,requireTotal)}}
 }

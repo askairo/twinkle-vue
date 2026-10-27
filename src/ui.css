@@ -154,6 +154,7 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--primary); }
 .todo-reminder { position:relative;display:flex; }
 .todo-reminder-trigger { position:relative; }
 .todo-dot { position:absolute;right:4px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--accent-ink);box-shadow:0 0 0 2px var(--surface); }
+.todo-badge { position:absolute;top:-6px;right:-6px;display:flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--surface);box-shadow:0 0 0 2px var(--surface);font-size:9px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap; }
 .todo-error-dot { position:absolute;right:2px;top:-3px;font-size:11px;color:var(--danger-ink); }
 .todo-reminder-panel { position:absolute;z-index:110;right:0;top:calc(100% + 10px);width:min(354px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--floating-shadow); }
 .todo-reminder-heading { display:flex;align-items:center;gap:5px;padding:14px;border-bottom:1px solid var(--line); }

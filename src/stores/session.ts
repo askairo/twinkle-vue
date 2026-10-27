@@ -15,17 +15,19 @@ export const useSession = defineStore('session', () => {
   const workbenchEnabled = ref(false)
   const workbenchError = ref('')
   const workbenchVersion = ref(0)
+  const workbenchTotalEnabled = ref(false)
   function clear(broadcast = true) {
     workspace.reset()
     clearActiveDraft(broadcast)
     sessionStorage.removeItem('twinkle.token')
-    user.value = null; permissions.value = []; menus.value = []; loaded.value = false; exportsEnabled.value=false; workbenchEnabled.value=false; workbenchError.value=''; workbenchVersion.value=0
+    user.value = null; permissions.value = []; menus.value = []; loaded.value = false; exportsEnabled.value=false; workbenchEnabled.value=false; workbenchError.value=''; workbenchVersion.value=0; workbenchTotalEnabled.value=false
   }
   async function load() {
     const token=sessionStorage.getItem('twinkle.token')
     const [info, routes, reports] = await Promise.all([sessionApi.info(), sessionApi.menus(), reportsApi.available().catch(()=>false)])
-    const declaration=info.personalWorkbench as {enabled?:boolean;version?:number}|undefined
+    const declaration=info.personalWorkbench as {enabled?:boolean;version?:number;documentTotal?:boolean}|undefined
     workbenchVersion.value=token===sessionStorage.getItem('twinkle.token')&&declaration?.enabled===true?declaration.version||0:0
+    workbenchTotalEnabled.value=token===sessionStorage.getItem('twinkle.token')&&declaration?.enabled===true&&declaration.documentTotal===true
     const advertised=declaration?.enabled===true&&workbenchVersion.value>=2
     const workbench=advertised?await workbenchApi.available().then(enabled=>({enabled,error:''})).catch(cause=>({enabled:false,error:cause instanceof Error?cause.message:'工作台能力查询失败'})):{enabled:false,error:''}
     exportsEnabled.value=token===sessionStorage.getItem('twinkle.token')&&reports
@@ -61,5 +63,5 @@ export const useSession = defineStore('session', () => {
   function can(permission: string) {
     return permissions.value.includes('*:*:*') || permissions.value.includes(permission)
   }
-  return { user, menus, permissions, loaded, exportsEnabled, workbenchEnabled, workbenchError, workbenchVersion, refreshWorkbench, clear, load, login, logout, refreshUser, can }
+  return { user, menus, permissions, loaded, exportsEnabled, workbenchEnabled, workbenchError, workbenchVersion, workbenchTotalEnabled, refreshWorkbench, clear, load, login, logout, refreshUser, can }
 })
