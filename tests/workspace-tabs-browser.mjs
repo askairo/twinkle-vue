@@ -19,6 +19,7 @@ try{
   if(expired&&p!=='/captchaImage')json={code:401,msg:'Synthetic expired session'}
   else if(p==='/getInfo')json={code:200,user:{userId,userName:'fixture',nickName:'Workspace fixture'},permissions:['*:*:*']}
   else if(p==='/system/user/profile')json={code:200,data:{userId,userName:'fixture',nickName:'Workspace fixture'}}
+  else if(p==='/common/report/capabilities')json={code:404,msg:'Unavailable in this legacy-contract fixture'}
   else if(p==='/getRouters')json={code:200,data:[{path:'/suppliers'}]}
   else if(p==='/captchaImage')json={code:200,captchaEnabled:false}
   else if(p==='/logout')json={code:200}

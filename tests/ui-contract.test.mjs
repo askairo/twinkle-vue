@@ -15,5 +15,6 @@ test('all business editors delegate modal behavior to the shared right drawer',a
 test('every business page shares the full-width shell instead of supplier-only dense metadata',async()=>{
  const [layout,router]=await Promise.all(['src/layouts/WorkspaceLayout.vue','src/router.ts'].map(read))
  assert.match(layout,/class="workspace-shell"/);assert.match(layout,/max-width:none/);assert.doesNotMatch(layout,/max-w-7xl|workspace-dense/);assert.doesNotMatch(router,/denseWorkspace/)
- for(const view of ['SystemList','Suppliers','Applications','Definitions','Files','Workflow','Overview'])assert.match(await read('src/views/'+view+'View.vue'),/PageHeader/)
+ for(const view of ['SystemList','Suppliers','Applications','Definitions','Files','Workflow','LegacyOverview','PersonalWorkbench'])assert.match(await read('src/views/'+view+'View.vue'),/PageHeader/)
+ const overview=await read('src/views/OverviewView.vue');assert.match(overview,/PersonalWorkbenchView v-if="session\.workbenchEnabled&&session\.workbenchVersion>=2"/);assert.match(overview,/LegacyOverviewView v-else/)
 })

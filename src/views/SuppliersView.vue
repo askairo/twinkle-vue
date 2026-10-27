@@ -9,12 +9,15 @@ import SupplierDrawer from '../features/supplier/SupplierDrawer.vue'
 import CopyButton from '../components/CopyButton.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import PageHeader from '../components/PageHeader.vue'
-import { useWorkspaceRouter, useWorkspaceState } from '../features/workspace/context'
+import { workspace } from '../features/workspace/runtime'
+import { todoHandoff,consumeTodo } from '../features/workbench/model'
+import { useWorkspacePage, useWorkspaceRouter, useWorkspaceState } from '../features/workspace/context'
 import { appliedExportQuery } from '../features/supplier/export'
 import { isPageSize, type PageChange } from '../components/pagination'
 import '../features/supplier/supplier.css'
 import { useSession } from '../stores/session'
 const route = useRoute(), router = useWorkspaceRouter(), session = useSession()
+const ownerPage=useWorkspacePage(),people=ref<string[]>()
 const rows = ref<Supplier[]>([]), total = ref(0), counts = ref<Record<string, number>>({})
 const busy = ref(false), error = ref(''), keyword = ref(''), status = ref(''), page = ref(1), pageSize = ref(30)
 const tableViewport = ref<HTMLElement>(), drawer=ref<InstanceType<typeof SupplierDrawer>>()
@@ -23,7 +26,7 @@ useWorkspaceState(()=>({busy:exporting.value}))
 async function exportSuppliers(){
  if(exporting.value||!session.exportsEnabled)return
  exporting.value=true;exportError.value='';exportNotice.value='';const current=new AbortController();exportController=current
- try{const id=await suppliersApi.export(appliedExportQuery(route.query),current.signal);if(!disposed&&!current.signal.aborted)exportNotice.value=`导出任务 ${id} 已创建，正在后台生成。`}
+ try{const id=await suppliersApi.export(appliedExportQuery(route.query,people.value),current.signal);if(!disposed&&!current.signal.aborted)exportNotice.value=`导出任务 ${id} 已创建，正在后台生成。`}
  catch(cause){if(!disposed&&!current.signal.aborted)exportError.value=(cause instanceof Error?cause.message:'导出提交失败')+' 如请求结果不明，请先到导出中心查看，避免重复提交。'}
  finally{if(exportController===current)exporting.value=false}
 }
@@ -32,7 +35,8 @@ onBeforeRouteUpdate(async(to,from)=>{if(to.path==='/suppliers'&&from.path!=='/su
 let controller: AbortController | undefined
 function readQuery() {
   keyword.value = typeof route.query.q === 'string' ? route.query.q : ''
-  status.value = typeof route.query.status === 'string' && Object.hasOwn(supplierStates,route.query.status) ? route.query.status : ''
+  status.value = typeof route.query.status === 'string' && Object.hasOwn(supplierStates,route.query.status) ? route.query.status : route.query.todo==='approve'?'in_review':route.query.todo==='resubmit'?'returned':''
+  people.value=route.query.todo?[String(session.user?.userId)]:undefined
   const inputPage = Number(route.query.page)
   page.value = Number.isSafeInteger(inputPage) && inputPage > 0 ? inputPage : 1
   const inputSize = Number(route.query.size)
@@ -43,7 +47,7 @@ async function load(resetScroll = false) {
   controller?.abort(); const current = new AbortController(); controller = current; busy.value = true; error.value = ''
   readQuery()
   try {
-    const query = { keyword: keyword.value, status: status.value, pageNum: page.value, pageSize: pageSize.value }
+    const query = { keyword: keyword.value, status: status.value, pageNum: page.value, pageSize: pageSize.value,...(route.query.todo?{todo:String(route.query.todo),personParam:people.value}:{}) }
     const [list, tabs] = await Promise.all([suppliersApi.list(query, current.signal), suppliersApi.counts(query, current.signal)])
     if (current.signal.aborted) return
     rows.value = list.rows || []; total.value = list.total || 0; counts.value = Object.fromEntries(tabs.map(tab => [tab.status, tab.count]))
@@ -52,14 +56,15 @@ async function load(resetScroll = false) {
   finally { if (controller === current) busy.value = false }
 }
 function filter(nextStatus = status.value, nextPage = 1, nextSize = pageSize.value, nextKeyword = keyword.value) {
-  const target = { path: '/suppliers', query: { ...(nextKeyword.trim() ? { q: nextKeyword.trim() } : {}), ...(nextStatus ? { status: nextStatus } : {}), ...(nextPage > 1 ? { page: String(nextPage) } : {}), ...(nextSize !== 30 ? { size: String(nextSize) } : {}) } }
+  const target = { path: '/suppliers', query: { ...(route.query.todo?{todo:route.query.todo,from:'workbench'}:{}), ...(nextKeyword.trim() ? { q: nextKeyword.trim() } : {}), ...(nextStatus ? { status: nextStatus } : {}), ...(nextPage > 1 ? { page: String(nextPage) } : {}), ...(nextSize !== 30 ? { size: String(nextSize) } : {}) } }
   if (router.resolve(target).fullPath === route.fullPath) void load(true)
   else void router.replace(target)
 }
 function paginate(value: PageChange) { filter(status.value,value.page,value.pageSize,typeof route.query.q === 'string' ? route.query.q : '') }
 provide(supplierWorkspaceKey, { refresh: () => load(false) })
 // Only query changes reload the list. Opening/closing a child drawer retains rows and scroll.
-watch(() => JSON.stringify([route.query.q,route.query.status,route.query.page,route.query.size]), () => load(true), { immediate: true })
+watch(()=>[todoHandoff.value?.nonce,ownerPage?.active.value],()=>{if((ownerPage?.active.value??true)&&route.path==='/suppliers'){const handoff=consumeTodo('supplier',String(session.user?.userId),workspace.epoch.value);if(handoff){people.value=handoff.personParam;void load(true)}}},{immediate:true})
+watch(() => JSON.stringify([route.query.q,route.query.status,route.query.page,route.query.size,route.query.todo]), () => load(true), { immediate: true })
 onBeforeUnmount(() => {disposed=true;controller?.abort();exportController?.abort()})
 </script>
 <template>
@@ -67,6 +72,7 @@ onBeforeUnmount(() => {disposed=true;controller?.abort();exportController?.abort
     <p v-if="!session.can('supplier:list')" role="alert" class="supplier-alert supplier-alert-error">暂无供应商列表权限，请联系管理员。</p>
     <template v-else>
       <PageHeader title="供应商准入" description="供应商档案与准入审批" list-focus/>
+      <p v-if="route.query.todo" class="text-xs text-slate-500">工作台 · {{route.query.todo==='approve'?'我的待审批':'我的待修改'}} <button class="button-link" @click="router.replace('/suppliers')">退出待办筛选</button></p>
       <p v-if="error" role="alert" class="supplier-alert supplier-alert-error">{{ error }}</p>
       <p v-if="exportError" role="alert" class="supplier-alert supplier-alert-error">{{ exportError }}</p>
       <p v-if="exportNotice" role="status" class="text-xs text-slate-500">{{ exportNotice }} <RouterLink to="/exports" class="underline">前往导出中心</RouterLink></p>

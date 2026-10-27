@@ -17,6 +17,7 @@ try{
   const request=route.request(),url=new URL(request.url()),p=url.pathname.replace(/^\/api/,''),method=request.method();calls.push({p,method,body:method==='PUT'?request.postDataJSON():undefined})
   let json={code:200}
   if(p==='/getInfo')json={code:200,user:{...profile},permissions:['*:*:*']}
+  else if(p==='/common/report/capabilities')json={code:404,msg:'Unavailable in this legacy-contract fixture'}
   else if(p==='/getRouters')json={code:200,data:[{path:'/suppliers'}]}
   else if(p==='/system/user/profile'&&method==='GET')json={code:200,data:{...profile},roleGroup:'Synthetic role',postGroup:'Synthetic post'}
   else if(p==='/system/user/profile'&&method==='PUT'){if(rejectSave){rejectSave=false;json={code:500,msg:'Synthetic duplicate email'}}else{if(holdSave)await new Promise(resolve=>{releaseSave=resolve});Object.assign(profile,request.postDataJSON());json={code:200}}}

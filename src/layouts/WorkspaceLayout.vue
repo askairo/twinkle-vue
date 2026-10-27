@@ -6,6 +6,7 @@ import { useSession } from '../stores/session'
 import ThemeButton from '../features/theme/ThemeButton.vue'
 import PersonalCenter from '../components/PersonalCenter.vue'
 import UserAvatar from '../components/UserAvatar.vue'
+import TodoReminder from '../components/TodoReminder.vue'
 import WorkspacePage from '../features/workspace/WorkspacePage.vue'
 import WorkspaceTabs from '../features/workspace/WorkspaceTabs.vue'
 import { hasSupplierMenu, MAX_WORKSPACE_TABS, menuKey, workspaceMenus } from '../features/workspace/model'
@@ -39,7 +40,7 @@ onMounted(()=>window.addEventListener('beforeunload',beforeUnload));onBeforeUnmo
    <nav aria-label="主导航" class="min-h-0 space-y-1.5 overflow-y-auto"><RouterLink v-for="link in links" :key="link.path" :to="menuTarget(link.path)" :class="menuKey(route.path)===link.path?'bg-indigo-50 font-semibold text-indigo-700':'text-slate-500 hover:bg-slate-50 hover:text-slate-900'" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition" @click="open=false"><component :is="link.icon" :size="18"/>{{ link.title }}<ChevronRight v-if="menuKey(route.path)===link.path" :size="14" class="ml-auto"/></RouterLink></nav>
    <div class="mt-auto shrink-0 rounded-xl bg-slate-50 p-4"><p class="text-xs font-semibold text-slate-700">为下一次创造做好准备</p><p class="mt-2 text-xs leading-5 text-slate-400">可靠基座，轻盈体验。<br/>Twinkle Scaffold · 0.1</p></div>
   </aside>
-  <header class="workspace-topbar"><button class="icon-button workspace-navigation-toggle" aria-label="打开导航" :aria-expanded="open" @click="open=!open"><MenuIcon :size="18"/></button><WorkspaceTabs/><div class="workspace-account"><ThemeButton/><button type="button" class="account-trigger" aria-label="打开个人中心" title="个人中心" @click="personal?.open()"><UserAvatar :avatar="session.user?.avatar"/></button></div></header>
+  <header class="workspace-topbar"><button class="icon-button workspace-navigation-toggle" aria-label="打开导航" :aria-expanded="open" @click="open=!open"><MenuIcon :size="18"/></button><WorkspaceTabs/><div class="workspace-account"><ThemeButton/><TodoReminder v-if="session.workbenchVersion>=2"/><button type="button" class="account-trigger" aria-label="打开个人中心" title="个人中心" @click="personal?.open()"><UserAvatar :avatar="session.user?.avatar"/></button></div></header>
   <div v-if="notice" role="alert" class="workspace-notice"><span>{{ notice }}</span><button type="button" class="icon-button icon-button-ghost" aria-label="关闭提示" @click="notice=''"><X :size="14"/></button></div>
   <main id="main" class="workspace-content"><RouterView v-slot="{Component}"><KeepAlive :include="included" :max="MAX_WORKSPACE_TABS"><component :is="hostFor(activeTab)" v-if="Component&&activeTab?.route" :key="hostName(activeTab)" :tab="activeTab" :view="Component"/></KeepAlive></RouterView></main>
  <PersonalCenter ref="personal" @logout="logout"/>

@@ -17,6 +17,7 @@ try{
   const url=new URL(route.request().url()),p=url.pathname.replace(/^\/api/,''),query=Object.fromEntries(url.searchParams);calls.push({path:p,query});assert.equal(route.request().method(),'GET')
   let json={code:200}
   if(p==='/getInfo')json={code:200,user:{userId:'42',userName:'fixture_owner',nickName:'Pagination fixture'},permissions:['*:*:*']}
+  else if(p==='/common/report/capabilities')json={code:404,msg:'Unavailable in this legacy-contract fixture'}
   else if(p==='/getRouters')json={code:200,data:[{path:'/suppliers'}]}
   else if(p==='/system/dept/list')json={code:200,data:[{deptId:100,parentId:0,deptName:'Root',orderNum:0,status:'0'},{deptId:101,parentId:100,deptName:'Child',orderNum:0,status:'0'}]}
   else if(p==='/system/menu/list')json={code:200,data:[{menuId:1,parentId:0,menuName:'Root',orderNum:0},{menuId:2,parentId:1,menuName:'Child',orderNum:0}]}

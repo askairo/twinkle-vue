@@ -1,0 +1,10 @@
+import { shallowRef } from 'vue'
+import type {TodoGroup,TodoAction,BusinessType} from '../../api/workbench'
+export const businessLabels={supplier:'供应商准入',application:'通用申请'}
+export const actionLabels={approve:'待我审批',resubmit:'退回待修改'}
+export const todoHandoff=shallowRef<{businessType:BusinessType;action:TodoAction;personParam:string[];epoch:number;nonce:number}>()
+let nonce=0
+export function todoDestination(type:BusinessType,action:TodoAction){if(!['supplier','application'].includes(type)||!['approve','resubmit'].includes(action))throw new Error('待办入口无效');return{path:type==='supplier'?'/suppliers':'/applications',query:{from:'workbench',todo:action}}}
+export function enqueueTodo(type:BusinessType,action:TodoAction,person:string,epoch:number){if(!/^[1-9]\d{0,18}$/.test(person))throw new Error('当前用户身份无效');todoHandoff.value={businessType:type,action,personParam:[person],epoch,nonce:++nonce}}
+export function consumeTodo(type:BusinessType,person:string,epoch:number){const value=todoHandoff.value;if(!value||value.businessType!==type)return;if(value.epoch!==epoch||value.personParam[0]!==person){todoHandoff.value=undefined;return}todoHandoff.value=undefined;return value}
+export function positiveGroups(groups:TodoGroup[]){return groups.map(group=>({...group,actions:group.actions.filter(item=>Number.isSafeInteger(item.count)&&item.count>0)})).filter(group=>group.actions.length)}
