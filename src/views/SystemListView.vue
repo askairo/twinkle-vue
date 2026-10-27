@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Search, RefreshCw, Plus, Pencil, Trash2, X, ChevronRight, ChevronDown } from '@lucide/vue'
 import { request } from '../api/client'
+import type { SystemEditorResponse, RoleMenuResponse } from '../api/system'
 import PaginationBar from '../components/PaginationBar.vue'
 import PageHeader from '../components/PageHeader.vue'
 import DrawerPanel from '../components/DrawerPanel.vue'
@@ -122,14 +123,14 @@ async function openEditor(row?: Record<string, unknown>) {
     await loadChoices(active.signal)
     if (active.signal.aborted) return
     if (row) {
-      const result = await request(`${config.value.base}/${row[config.value.id]}`, { signal: active.signal })
+      const result = await request<Record<string, unknown>, SystemEditorResponse>(`${config.value.base}/${row[config.value.id]}`, { signal: active.signal })
       if (active.signal.aborted) return
       const data = result.data as Record<string, unknown>
       for (const field of visibleFields.value) if (data[field.key] !== undefined) form.value[field.key] = data[field.key]
       form.value[config.value.id] = data[config.value.id]
       if (resource.value === 'user') { form.value.roleIds = result.roleIds || []; form.value.postIds = result.postIds || [] }
       if (resource.value === 'role') {
-        const tree = await request(`/system/menu/roleMenuTreeselect/${row.roleId}`, { signal: active.signal })
+        const tree = await request<void, RoleMenuResponse>(`/system/menu/roleMenuTreeselect/${row.roleId}`, { signal: active.signal })
         if (active.signal.aborted) return
         form.value.menuIds = tree.checkedKeys || []
       }

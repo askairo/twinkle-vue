@@ -1,4 +1,4 @@
-import {request,ApiError} from './client'
+import {request,ApiError,type ApiResult} from './client'
 export type BusinessType='supplier'|'application'
 export type TodoAction='approve'|'resubmit'
 export interface TodoItem {action:TodoAction;label:string;count:number}
@@ -15,6 +15,7 @@ function validate(data:TodoGroup[]|undefined):TodoGroup[]{
  }
  return data
 }
+export interface TodoResponse extends ApiResult<TodoGroup[]> {todoTotal?:number}
 export interface TodoSnapshot {groups:TodoGroup[];total?:number}
 /** Distinct documents must lie between per-business largest action and the sum of all actions. */
 function validateTotal(groups:TodoGroup[],total:unknown,required:boolean):number|undefined {
@@ -26,5 +27,5 @@ function validateTotal(groups:TodoGroup[],total:unknown,required:boolean):number
 }
 export const workbenchApi={
  async available(signal?:AbortSignal){const data=(await request<{enabled:boolean;version:number}>('/workbench/capabilities',{signal})).data;return data?.enabled===true&&Number.isInteger(data.version)&&data.version>=2},
- async summary(signal?:AbortSignal,requireTotal=false):Promise<TodoSnapshot>{const response=await request<TodoGroup[]>('/workbench/todos',{signal}),groups=validate(response.data);return{groups,total:validateTotal(groups,response.todoTotal,requireTotal)}}
+ async summary(signal?:AbortSignal,requireTotal=false):Promise<TodoSnapshot>{const response=await request<TodoGroup[],TodoResponse>('/workbench/todos',{signal}),groups=validate(response.data);return{groups,total:validateTotal(groups,response.todoTotal,requireTotal)}}
 }

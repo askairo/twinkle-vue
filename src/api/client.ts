@@ -1,5 +1,5 @@
 export interface ApiResult<T = unknown> {
-  code: number; msg?: string; data?: T; rows?: T[]; total?: number; [key: string]: unknown
+  code: number; msg?: string; data?: T; rows?: T[]; total?: number
 }
 export class ApiError extends Error { constructor(message: string, public readonly code: number) { super(message) } }
 interface Options { method?: string; body?: unknown; query?: Record<string, unknown>; anonymous?: boolean; signal?: AbortSignal }
@@ -32,7 +32,7 @@ async function transport(path: string, options: Options, accept: string) {
   }
 }
 /** JSON API; never logs request bodies or credentials. */
-export async function request<T = unknown>(path: string, options: Options = {}): Promise<ApiResult<T>> {
+export async function request<T = unknown, R extends ApiResult<T> = ApiResult<T>>(path: string, options: Options = {}): Promise<R> {
   const response = await transport(path, options, 'application/json')
   const payload = await response.json().catch(() => null) as ApiResult<T> | null
   const code = typeof payload?.code === 'number' ? payload.code : response.status
@@ -40,7 +40,7 @@ export async function request<T = unknown>(path: string, options: Options = {}):
   if (!response.ok || !payload || code !== 200) {
     throw new ApiError(payload?.msg || ([502, 503, 504].includes(response.status) ? '暂时无法连接后端，请确认服务已启动后重试。' : `请求失败（${response.status}），请稍后重试。`), code)
   }
-  return payload
+  return payload as R
 }
 /** Authenticated, streaming bounded XML. HTML/JSON errors never masquerade as BPMN. */
 export async function requestXml(path: string, options: Options = {}, maxBytes = 2 * 1024 * 1024): Promise<string> {
