@@ -13,6 +13,7 @@ export const router = createRouter({
       { path: 'system/:resource', component: () => import('./views/SystemListView.vue'), meta: { title: '系统管理' } },
       { path: 'workflow', component: () => import('./views/WorkflowView.vue'), meta: { title: '审批查询' } },
       { path: 'applications', component: () => import('./views/ApplicationsView.vue'), meta: { title: '通用申请' } },
+      { path: 'memos', component: () => import('./views/MemosView.vue'), meta: { title: '备忘' } },
       { path: 'suppliers', component: () => import('./views/SuppliersView.vue'), meta: { title: '供应商准入' }, children: [
         { path: 'new', component: () => import('./views/SupplierEditView.vue'), meta: { title: '新增供应商' } },
         { path: ':id/edit', component: () => import('./views/SupplierEditView.vue'), meta: { title: '编辑供应商' } },

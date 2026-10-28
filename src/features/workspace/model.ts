@@ -11,6 +11,7 @@ export const workspaceMenus: WorkspaceMenu[] = [
  {path:'/system/data',title:'字典值管理',permission:'system:dict:list',icon:'book'},
  {path:'/system/config',title:'系统配置',permission:'system:config:list',icon:'settings'},
  {path:'/applications',title:'通用申请',icon:'workflow'},
+ {path:'/memos',title:'备忘',permission:'memo:list',icon:'book'},
  {path:'/suppliers',title:'供应商准入',permission:'supplier:list',icon:'building',supplier:true},
  {path:'/definitions',title:'流程定义',permission:'activiti:definition:manage',icon:'tree'},
  {path:'/files',title:'文件存储',icon:'file'},
