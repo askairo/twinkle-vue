@@ -8,14 +8,23 @@ const backend = process.env.TWINKLE_BACKEND_DIR || path.resolve(frontend, '../tw
 let config
 try { config = JSON.parse((await readFile(path.join(backend, '.twinkle/env.json'), 'utf8')).replace(/^\uFEFF/, '')) }
 catch { throw new Error('Backend local configuration is invalid or unavailable; credential-bearing parser details are suppressed.') }
-const runtime = JSON.parse(await readFile(path.join(backend, '.twinkle/backend-runtime.json'), 'utf8'))
+let runtime
+try { runtime = JSON.parse(await readFile(path.join(backend, '.twinkle/backend-runtime.json'), 'utf8')) }
+catch { throw new Error('Backend runtime metadata is invalid or unavailable; content is not printed.') }
 const readOnly = process.argv.includes('--read-only')
 if (!readOnly && !/(?:_verify_|_accept_)/.test(runtime.database)) {
   throw new Error('Write browser tests require an isolated _verify_ or _accept_ schema. Use --read-only to validate the primary workspace without changing business data.')
 }
 const evidence = path.join(frontend, '.twinkle/evidence')
+let target
+try { target = new URL(process.env.TWINKLE_UI_URL || 'http://127.0.0.1:5173') }
+catch { throw new Error('Invalid browser-check origin; its value is not printed.') }
+if (target.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname)
+    || target.username || target.password || target.pathname !== '/' || target.search || target.hash) {
+  throw new Error('Browser checks require a credential-free loopback HTTP origin; no credentials were sent.')
+}
+const origin = target.origin
 await mkdir(evidence, { recursive: true })
-const origin = process.env.TWINKLE_UI_URL || 'http://127.0.0.1:5173'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const pageErrors = []
@@ -23,15 +32,22 @@ const checks = []
 page.on('pageerror', error => pageErrors.push(error.message))
 page.on('dialog', dialog => dialog.accept())
 const mark = name => { checks.push(name); console.log(`PASS ${name}`) }
+/** Wait for the declared v2 workbench or intentional legacy fallback, not only an old greeting. */
+async function waitForHome() {
+  await page.locator('[data-personal-workbench]').or(page.getByRole('heading', { name: /你好/ })).first().waitFor()
+  await page.waitForFunction(() => !document.querySelector('[data-personal-workbench] [aria-busy="true"]'))
+  assert.equal(await page.getByRole('alert').count(), 0, 'Home capability or todo request failed')
+}
 try {
   try {
     await page.goto(`${origin}/login`)
+    if (new URL(page.url()).origin !== origin) throw new Error('Browser login navigation left the selected origin; no credentials were sent.')
     await page.getByLabel('用户名', { exact: true }).fill(config.TWINKLE_ADMIN_USERNAME)
     await page.getByLabel('密码', { exact: true }).fill(config.TWINKLE_ADMIN_PASSWORD)
     const login = page.getByRole('button', { name: '登录工作空间', exact: true })
     await login.waitFor(); await page.waitForFunction(() => !document.querySelector('button[type=submit]')?.disabled)
     await login.click(); await page.waitForURL(`${origin}/`)
-    await page.getByRole('heading', { name: /你好/ }).waitFor()
+    await waitForHome()
   } catch { throw new Error('Browser authentication failed. Inspect local logs; credential-bearing Playwright call logs are suppressed.') }
   mark('real browser login and session restoration')
 
@@ -107,7 +123,7 @@ try {
   await page.screenshot({ path: path.join(evidence, 'applications-desktop.png'), fullPage: true })
   } else {
     await page.goto(`${origin}/`)
-    await page.getByRole('heading', { name: /你好/ }).waitFor()
+    await waitForHome()
     await page.screenshot({ path: path.join(evidence, 'dashboard-desktop.png'), fullPage: true })
   }
 
@@ -127,4 +143,11 @@ try {
 } catch (error) {
   await page.screenshot({ path: path.join(evidence, 'failure.png'), fullPage: true }).catch(() => {})
   throw error
-} finally { await browser.close() }
+} finally {
+  // Revoke only this browser's check session, never other previews or accounts' sessions.
+  try {
+    const token = await page.evaluate(() => sessionStorage.getItem('twinkle.token'))
+    if (token) await page.request.post(`${origin}/api/logout`, { headers: { Authorization: 'Bearer ' + token }, maxRedirects: 0 })
+  } catch { /* A closed page/failed login may have no owned session; no secret is printed. */ }
+  await browser.close()
+}
