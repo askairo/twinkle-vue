@@ -63,3 +63,17 @@ test('WorkspaceTabs exposes relative context-menu closes and still routes throug
  assert.match(vue,/Teleport/)
  assert.doesNotMatch(vue,/@contextmenu="contextMenu/)
 })
+
+test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active rail', async () => {
+  const vue = await fs.readFile(new URL('../src/layouts/WorkspaceLayout.vue', import.meta.url), 'utf8')
+  const css = await fs.readFile(new URL('../src/ui.css', import.meta.url), 'utf8')
+  assert.match(css, /--workspace-sidebar-collapsed/)
+  assert.match(vue, /twinkle\.sidebar\.opened/)
+  assert.match(vue, /data-sidebar-collapsed/)
+  assert.match(vue, /sidebar-flyout/)
+  assert.match(vue, /PanelLeftClose/)
+  assert.match(vue, /sidebarOpened/)
+  assert.match(vue, /toggleNav/)
+  assert.match(vue, /groupActive/)
+  assert.doesNotMatch(vue, /el-menu/)
+})

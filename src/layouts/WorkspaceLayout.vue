@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, markRaw, onBeforeUnmount, onMounted, ref, watch, type Component, type VNode } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Sparkles, LayoutDashboard, Users, ShieldCheck, Building2, BookOpen, Workflow, Menu as MenuIcon, ChevronRight, ChevronDown, SlidersHorizontal, ListTree, Briefcase, Paperclip, X } from '@lucide/vue'
+import { Sparkles, LayoutDashboard, Users, ShieldCheck, Building2, BookOpen, Workflow, Menu as MenuIcon, ChevronRight, ChevronDown, SlidersHorizontal, ListTree, Briefcase, Paperclip, X, PanelLeftClose, PanelLeft } from '@lucide/vue'
 import { useSession } from '../stores/session'
 import ThemeButton from '../features/theme/ThemeButton.vue'
 import PersonalCenter from '../components/PersonalCenter.vue'
@@ -11,9 +11,30 @@ import WorkspacePage from '../features/workspace/WorkspacePage.vue'
 import WorkspaceTabs from '../features/workspace/WorkspaceTabs.vue'
 import { hasBizExampleMenu, isMenuGroup, MAX_WORKSPACE_TABS, menuKey, workspaceMenus, type WorkspaceMenuLeaf } from '../features/workspace/model'
 import { workspace, type WorkspaceTab } from '../features/workspace/runtime'
-const session=useSession(),route=useRoute(),router=useRouter(),open=ref(false),personal=ref<InstanceType<typeof PersonalCenter>>()
-const {tabs,notice,active:activeTab}=workspace
-const icons={home:LayoutDashboard,users:Users,shield:ShieldCheck,building:Building2,book:BookOpen,workflow:Workflow,tree:ListTree,settings:SlidersHorizontal,briefcase:Briefcase,file:Paperclip}
+
+const SIDEBAR_OPENED_KEY = 'twinkle.sidebar.opened'
+const session = useSession(), route = useRoute(), router = useRouter()
+/** Mobile drawer open. */
+const open = ref(false)
+/** Desktop sidebar expanded (ERP-like sidebar.opened). Collapse = !sidebarOpened. */
+const sidebarOpened = ref(readSidebarOpened())
+const flyout = ref<string | null>(null)
+const personal = ref<InstanceType<typeof PersonalCenter>>()
+const { tabs, notice, active: activeTab } = workspace
+const icons = { home: LayoutDashboard, users: Users, shield: ShieldCheck, building: Building2, book: BookOpen, workflow: Workflow, tree: ListTree, settings: SlidersHorizontal, briefcase: Briefcase, file: Paperclip }
+
+function readSidebarOpened() {
+  try {
+    const raw = localStorage.getItem(SIDEBAR_OPENED_KEY)
+    if (raw === '0') return false
+    if (raw === '1') return true
+  } catch { /* private mode */ }
+  return true
+}
+function persistSidebarOpened(value: boolean) {
+  try { localStorage.setItem(SIDEBAR_OPENED_KEY, value ? '1' : '0') } catch { /* ignore */ }
+}
+
 function leafAllowed(menu: WorkspaceMenuLeaf) {
   return (!menu.permission || session.can(menu.permission)) && (!menu.bizExample || hasBizExampleMenu(session.menus)) && (!menu.reports || session.exportsEnabled)
 }
@@ -42,6 +63,8 @@ const nav = computed((): NavItem[] => {
   }
   return items
 })
+/** Desktop rail mode flag (CSS gates actual rail under lg). */
+const collapsed = computed(() => !sidebarOpened.value)
 const expanded = ref<Record<string, boolean>>({})
 watch(nav, items => {
   const next = { ...expanded.value }
@@ -53,56 +76,222 @@ watch(nav, items => {
 }, { immediate: true })
 watch(() => route.path, path => {
   const key = menuKey(path)
+  flyout.value = null
   for (const item of nav.value) {
     if (item.kind === 'group' && item.children.some(child => child.path === key)) expanded.value = { ...expanded.value, [item.title]: true }
   }
 })
-const factories=new Map<string,Component>()
-function hostName(tab:WorkspaceTab){return 'WorkspacePage_'+workspace.epoch.value+'_'+tab.key.replace(/[^a-z0-9]/gi,'_')+'_'+tab.version}
-const included=computed(()=>tabs.value.map(hostName))
-function hostFor(tab:WorkspaceTab){const name=hostName(tab);if(!factories.has(name))factories.set(name,markRaw(defineComponent({name,inheritAttrs:false,setup(_props,{attrs}){return()=>h(WorkspacePage,{tab:attrs.tab as WorkspaceTab,view:attrs.view as VNode})}})));return factories.get(name)!}
-watch(included,names=>{for(const name of factories.keys())if(!names.includes(name))factories.delete(name)})
-function menuTarget(path:string){return tabs.value.find(tab=>tab.key===path)?.fullPath||path}
-function toggleGroup(title:string){expanded.value={...expanded.value,[title]:!expanded.value[title]}}
-async function logout(){
- if(personal.value&&!personal.value.canLeave())return
- const keys=tabs.value.map(tab=>tab.key);if(!workspace.authorize(keys,'退出'))return
- keys.forEach(key=>workspace.approved.add(key))
- try{try{if(!(await session.logout()))return}catch{/* Session clear still runs on server failure. */}await router.replace('/login')}
- finally{keys.forEach(key=>workspace.approved.delete(key))}
+watch(sidebarOpened, value => {
+  persistSidebarOpened(value)
+  if (value) flyout.value = null
+})
+
+const factories = new Map<string, Component>()
+function hostName(tab: WorkspaceTab) { return 'WorkspacePage_' + workspace.epoch.value + '_' + tab.key.replace(/[^a-z0-9]/gi, '_') + '_' + tab.version }
+const included = computed(() => tabs.value.map(hostName))
+function hostFor(tab: WorkspaceTab) {
+  const name = hostName(tab)
+  if (!factories.has(name)) factories.set(name, markRaw(defineComponent({ name, inheritAttrs: false, setup(_props, { attrs }) { return () => h(WorkspacePage, { tab: attrs.tab as WorkspaceTab, view: attrs.view as VNode }) } })))
+  return factories.get(name)!
 }
-function beforeUnload(event:BeforeUnloadEvent){if(personal.value?.isDirty||personal.value?.isBusy||tabs.value.some(tab=>{const value=workspace.state(tab.key);return value.dirty||value.busy})){event.preventDefault();event.returnValue=''}}
-onMounted(()=>window.addEventListener('beforeunload',beforeUnload));onBeforeUnmount(()=>window.removeEventListener('beforeunload',beforeUnload))
+watch(included, names => { for (const name of factories.keys()) if (!names.includes(name)) factories.delete(name) })
+function menuTarget(path: string) { return tabs.value.find(tab => tab.key === path)?.fullPath || path }
+function isActiveLeaf(path: string) { return menuKey(route.path) === path }
+function groupActive(item: NavGroup) { return item.children.some(child => isActiveLeaf(child.path)) }
+function isDesktop() { return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches }
+function toggleGroup(title: string) {
+  if (collapsed.value && isDesktop()) {
+    flyout.value = flyout.value === title ? null : title
+    return
+  }
+  expanded.value = { ...expanded.value, [title]: !expanded.value[title] }
+}
+function toggleNav() {
+  // <lg: mobile drawer; ≥lg: desktop collapse (ERP hamburger ↔ sidebar.opened)
+  if (isDesktop()) {
+    sidebarOpened.value = !sidebarOpened.value
+    return
+  }
+  open.value = !open.value
+}
+function closeMobile() { open.value = false; flyout.value = null }
+function onDocPointerDown(event: PointerEvent) {
+  if (!flyout.value) return
+  const el = event.target
+  if (!(el instanceof Node)) return
+  const group = document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(flyout.value)}"]`)
+  if (group && group.contains(el)) return
+  flyout.value = null
+}
+async function logout() {
+  if (personal.value && !personal.value.canLeave()) return
+  const keys = tabs.value.map(tab => tab.key); if (!workspace.authorize(keys, '退出')) return
+  keys.forEach(key => workspace.approved.add(key))
+  try { try { if (!(await session.logout())) return } catch { /* Session clear still runs on server failure. */ } await router.replace('/login') }
+  finally { keys.forEach(key => workspace.approved.delete(key)) }
+}
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (personal.value?.isDirty || personal.value?.isBusy || tabs.value.some(tab => { const value = workspace.state(tab.key); return value.dirty || value.busy })) {
+    event.preventDefault(); event.returnValue = ''
+  }
+}
+onMounted(() => {
+  window.addEventListener('beforeunload', beforeUnload)
+  document.addEventListener('pointerdown', onDocPointerDown, true)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', beforeUnload)
+  document.removeEventListener('pointerdown', onDocPointerDown, true)
+})
 </script>
 <template>
- <div class="workspace-shell">
-  <button v-if="open" aria-label="关闭导航" class="fixed inset-0 z-60 bg-slate-950/40 lg:hidden" @click="open=false"/>
-  <aside :class="open?'translate-x-0':'-translate-x-full lg:translate-x-0'" class="fixed inset-y-0 left-0 z-70 flex w-64 flex-col border-r border-slate-200 bg-white px-5 py-7 transition-transform">
-   <RouterLink to="/" class="mb-10 flex items-center gap-3 px-3 text-xl font-semibold tracking-tight"><span class="rounded-xl bg-slate-950 p-2 text-indigo-200"><Sparkles :size="22"/></span>Twinkle</RouterLink>
-   <p class="eyebrow mb-4 px-3">WORKSPACE</p>
-   <nav aria-label="主导航" class="min-h-0 space-y-1.5 overflow-y-auto">
-    <template v-for="item in nav" :key="item.kind==='leaf'?item.path:item.title">
-     <RouterLink v-if="item.kind==='leaf'" :to="menuTarget(item.path)" :class="menuKey(route.path)===item.path?'bg-indigo-50 font-semibold text-indigo-700':'text-slate-500 hover:bg-slate-50 hover:text-slate-900'" class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition" @click="open=false"><component :is="item.icon" :size="18"/>{{ item.title }}<ChevronRight v-if="menuKey(route.path)===item.path" :size="14" class="ml-auto"/></RouterLink>
-     <div v-else class="space-y-1">
-      <button type="button" class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900" :aria-expanded="!!expanded[item.title]" @click="toggleGroup(item.title)"><component :is="item.icon" :size="18"/><span class="flex-1">{{ item.title }}</span><ChevronDown :size="14" class="transition-transform" :class="expanded[item.title]?'rotate-0':'-rotate-90'"/></button>
-      <div v-show="expanded[item.title]" class="space-y-1 border-l border-slate-100 ml-5 pl-2">
-       <RouterLink v-for="child in item.children" :key="child.path" :to="menuTarget(child.path)" :class="menuKey(route.path)===child.path?'bg-indigo-50 font-semibold text-indigo-700':'text-slate-500 hover:bg-slate-50 hover:text-slate-900'" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition" @click="open=false"><component :is="child.icon" :size="16"/>{{ child.title }}</RouterLink>
+ <div class="workspace-shell" :data-sidebar-collapsed="collapsed || undefined">
+  <button v-if="open" aria-label="关闭导航" class="fixed inset-0 z-60 bg-slate-950/40 lg:hidden" @click="closeMobile"/>
+  <aside :class="open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'" class="workspace-sidebar fixed inset-y-0 left-0 z-70 flex flex-col border-r border-slate-200 bg-white transition-[width,transform,padding] duration-200">
+   <RouterLink to="/" class="sidebar-brand mb-8 flex items-center gap-3 px-3 text-xl font-semibold tracking-tight" title="Twinkle" @click="closeMobile">
+    <span class="rounded-xl bg-slate-950 p-2 text-indigo-200"><Sparkles :size="22"/></span>
+    <span class="sidebar-label">Twinkle</span>
+   </RouterLink>
+   <p class="eyebrow sidebar-label mb-4 px-3">WORKSPACE</p>
+   <nav aria-label="主导航" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-visible">
+    <template v-for="item in nav" :key="item.kind === 'leaf' ? item.path : item.title">
+     <RouterLink
+      v-if="item.kind === 'leaf'"
+      :to="menuTarget(item.path)"
+      :title="item.title"
+      :aria-label="item.title"
+      :class="isActiveLeaf(item.path) ? 'is-active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'"
+      class="sidebar-link flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition"
+      @click="closeMobile"
+     >
+      <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
+      <span class="sidebar-label truncate">{{ item.title }}</span>
+      <ChevronRight v-if="isActiveLeaf(item.path)" :size="14" class="sidebar-label ml-auto shrink-0"/>
+     </RouterLink>
+     <div v-else class="sidebar-group relative space-y-1" :data-nav-group="item.title" :data-active="groupActive(item) || undefined">
+      <button
+       type="button"
+       class="sidebar-link flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition"
+       :class="groupActive(item) ? 'text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'"
+       :aria-expanded="(collapsed && isDesktop()) ? flyout === item.title : !!expanded[item.title]"
+       :aria-haspopup="collapsed ? 'menu' : undefined"
+       :title="item.title"
+       :aria-label="item.title"
+       @click="toggleGroup(item.title)"
+      >
+       <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
+       <span class="sidebar-label flex-1 truncate">{{ item.title }}</span>
+       <ChevronDown :size="14" class="sidebar-label shrink-0 transition-transform" :class="expanded[item.title] ? 'rotate-0' : '-rotate-90'"/>
+      </button>
+      <div v-show="expanded[item.title]" class="sidebar-inline-children space-y-1 border-l border-slate-100 ml-5 pl-2">
+       <RouterLink
+        v-for="child in item.children"
+        :key="child.path"
+        :to="menuTarget(child.path)"
+        :title="child.title"
+        :class="isActiveLeaf(child.path) ? 'is-active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'"
+        class="sidebar-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+        @click="closeMobile"
+       >
+        <component :is="child.icon" :size="16" class="sidebar-icon shrink-0"/>
+        <span class="sidebar-label truncate">{{ child.title }}</span>
+       </RouterLink>
+      </div>
+      <div v-if="collapsed && flyout === item.title" role="menu" :aria-label="item.title" class="sidebar-flyout">
+       <p class="sidebar-flyout-title">{{ item.title }}</p>
+       <RouterLink
+        v-for="child in item.children"
+        :key="child.path"
+        role="menuitem"
+        :to="menuTarget(child.path)"
+        :class="isActiveLeaf(child.path) ? 'is-active' : ''"
+        class="sidebar-flyout-item"
+        @click="closeMobile"
+       >{{ child.title }}</RouterLink>
       </div>
      </div>
     </template>
    </nav>
-   <div class="mt-auto shrink-0 rounded-xl bg-slate-50 p-4"><p class="text-xs font-semibold text-slate-700">为下一次创造做好准备</p><p class="mt-2 text-xs leading-5 text-slate-400">可靠基座，轻盈体验。<br/>Twinkle Scaffold · 0.1</p></div>
+   <div class="sidebar-footer mt-auto shrink-0 rounded-xl bg-slate-50 p-4">
+    <p class="text-xs font-semibold text-slate-700">为下一次创造做好准备</p>
+    <p class="mt-2 text-xs leading-5 text-slate-400">可靠基座，轻盈体验。<br/>Twinkle Scaffold · 0.1</p>
+   </div>
   </aside>
-  <header class="workspace-topbar"><button class="icon-button workspace-navigation-toggle" aria-label="打开导航" :aria-expanded="open" @click="open=!open"><MenuIcon :size="18"/></button><WorkspaceTabs/><div class="workspace-account"><ThemeButton/><TodoReminder v-if="session.workbenchVersion>=2"/><button type="button" class="account-trigger" aria-label="打开个人中心" title="个人中心" @click="personal?.open()"><UserAvatar :avatar="session.user?.avatar"/></button></div></header>
-  <div v-if="notice" role="alert" class="workspace-notice"><span>{{ notice }}</span><button type="button" class="icon-button icon-button-ghost" aria-label="关闭提示" @click="notice=''"><X :size="14"/></button></div>
-  <main id="main" class="workspace-content"><RouterView v-slot="{Component}"><KeepAlive :include="included" :max="MAX_WORKSPACE_TABS"><component :is="hostFor(activeTab)" v-if="Component&&activeTab?.route" :key="hostName(activeTab)" :tab="activeTab" :view="Component"/></KeepAlive></RouterView></main>
- <PersonalCenter ref="personal" @logout="logout"/>
+  <header class="workspace-topbar">
+   <button
+    class="icon-button workspace-navigation-toggle"
+    :aria-label="collapsed ? '展开侧栏' : (open ? '关闭导航' : '收起侧栏')"
+    :aria-expanded="sidebarOpened || open"
+    :title="collapsed ? '展开侧栏' : '收起侧栏'"
+    @click="toggleNav"
+   >
+    <PanelLeft v-if="collapsed" class="hidden lg:block" :size="18"/>
+    <PanelLeftClose v-else class="hidden lg:block" :size="18"/>
+    <MenuIcon class="lg:hidden" :size="18"/>
+   </button>
+   <WorkspaceTabs/>
+   <div class="workspace-account">
+    <ThemeButton/>
+    <TodoReminder v-if="session.workbenchVersion>=2"/>
+    <button type="button" class="account-trigger" aria-label="打开个人中心" title="个人中心" @click="personal?.open()">
+     <UserAvatar :avatar="session.user?.avatar"/>
+    </button>
+   </div>
+  </header>
+  <div v-if="notice" role="alert" class="workspace-notice">
+   <span>{{ notice }}</span>
+   <button type="button" class="icon-button icon-button-ghost" aria-label="关闭提示" @click="notice = ''"><X :size="14"/></button>
+  </div>
+  <main id="main" class="workspace-content">
+   <RouterView v-slot="{ Component }">
+    <KeepAlive :include="included" :max="MAX_WORKSPACE_TABS">
+     <component :is="hostFor(activeTab)" v-if="Component && activeTab?.route" :key="hostName(activeTab)" :tab="activeTab" :view="Component"/>
+    </KeepAlive>
+   </RouterView>
+  </main>
+  <PersonalCenter ref="personal" @logout="logout"/>
  </div>
 </template>
 <style scoped>
-.workspace-shell { height:100dvh; min-height:0; }
-.workspace-topbar { position:relative; z-index:50; display:flex; align-items:center; gap:8px; height:var(--workspace-header); padding-inline:12px; border-bottom:1px solid var(--line); background:var(--surface); }
-.workspace-account { display:flex; align-items:center; flex-shrink:0; gap:6px; }
-.workspace-content { width:100%; max-width:none; height:calc(100dvh - var(--workspace-header)); margin:0; padding:var(--workspace-padding); overflow:hidden; }
-@media(min-width:1024px){.workspace-shell{padding-left:var(--workspace-sidebar)}.workspace-shell .workspace-navigation-toggle{display:none}.workspace-shell>aside{width:var(--workspace-sidebar);padding:16px 12px}.workspace-shell>aside>a{margin-bottom:20px;font-size:18px}.workspace-shell>aside nav a{padding-top:9px;padding-bottom:9px}}
+.workspace-shell { height: 100dvh; min-height: 0; }
+.workspace-topbar { position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; height: var(--workspace-header); padding-inline: 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.workspace-account { display: flex; align-items: center; flex-shrink: 0; gap: 6px; }
+.workspace-content { width: 100%; max-width:none; height: calc(100dvh - var(--workspace-header)); margin: 0; padding: var(--workspace-padding); overflow: hidden; }
+.workspace-sidebar { width: var(--workspace-sidebar); padding: 28px 20px; }
+.sidebar-flyout {
+  position: absolute; left: calc(100% + 8px); top: 0; z-index: 90;
+  min-width: 176px; max-width: 240px; padding: 6px;
+  border: 1px solid var(--line); border-radius: var(--panel-radius);
+  background: var(--surface); box-shadow: var(--floating-shadow);
+}
+.sidebar-flyout-title { margin: 0; padding: 6px 8px; color: var(--ink-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.sidebar-flyout-item { display: block; padding: 8px; border-radius: var(--control-radius); color: var(--ink); font-size: 13px; text-decoration: none; }
+.sidebar-flyout-item:hover { background: var(--surface-hover); }
+.sidebar-flyout-item.is-active { background: color-mix(in srgb, var(--accent-bg) 80%, transparent); color: var(--accent-ink); font-weight: 600; }
+.sidebar-group[data-active="true"] > .sidebar-link { background: color-mix(in srgb, var(--accent-bg) 55%, transparent); }
+@media (max-width: 1023px) {
+  .sidebar-flyout { display: none !important; }
+}
+@media (min-width: 1024px) {
+  .workspace-shell { padding-left: var(--workspace-sidebar); transition: padding-left .2s ease; }
+  .workspace-shell[data-sidebar-collapsed="true"] { padding-left: var(--workspace-sidebar-collapsed); }
+  .workspace-shell > aside.workspace-sidebar { width: var(--workspace-sidebar); padding: 16px 12px; }
+  .workspace-shell[data-sidebar-collapsed="true"] > aside.workspace-sidebar {
+    width: var(--workspace-sidebar-collapsed); padding: 16px 8px; overflow: visible;
+  }
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-brand {
+    justify-content: center; margin-bottom: 16px; padding-inline: 0; gap: 0;
+  }
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-label,
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-footer,
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-inline-children { display: none !important; }
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-link {
+    justify-content: center; padding-inline: 0; gap: 0;
+  }
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-link.is-active {
+    background: color-mix(in srgb, var(--accent-bg) 80%, transparent);
+  }
+  .workspace-shell > aside.workspace-sidebar > a.sidebar-brand { margin-bottom: 20px; font-size: 18px; }
+  .workspace-shell > aside.workspace-sidebar nav a.sidebar-link { padding-top: 9px; padding-bottom: 9px; }
+}
 </style>

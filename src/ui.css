@@ -4,7 +4,7 @@
   --control-icon-size:14px; --control-padding-x:11px; --control-padding-y:5px; --control-gap:6px;
   --icon-control-size:var(--control-height); --small-icon-control-size:20px;
   --drawer-duration-ms:200; --profile-drawer-width:560px; --panel-heading-size:18px; --drawer-width:1440px; --panel-radius:6px; --workspace-gap:8px; --workspace-padding:12px;
-  --workspace-sidebar:208px; --workspace-header:48px;
+  --workspace-sidebar:208px; --workspace-sidebar-collapsed:64px; --workspace-header:48px;
   --table-row-height:36px; --table-cell-padding-y:7px; --table-cell-padding-x:10px;
 }
 .panel { border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface); box-shadow:none; }
