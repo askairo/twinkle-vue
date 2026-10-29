@@ -17,7 +17,7 @@ export function normalizeSupplier(input: SupplierInput): SupplierInput {
 export function validationMessage(input: SupplierInput, submitting: boolean): string {
   if (!input.supplierName) return '请填写名称。'
   if (input.creditCode && !/^[0-9A-Z]{18}$/.test(input.creditCode)) return '外部识别码须为18位字母或数字，没有此代码可留空。'
-  if ((input.qualificationFileIds?.length || 0) > 10) return '资质附件最多10份。'
+  if ((input.qualificationFileIds?.length || 0) > 10) return '附件最多10份。'
   if (input.contacts.length > 30) return '联系人最多30位。'
   if (input.contacts.filter(contact => contact.primaryContact).length > 1) return '只能选择一位主联系人。'
   if (submitting && (!input.contacts.length || input.contacts.some(contact => !contact.name || (!contact.phone && !contact.email)))) return '提交前请为每位联系人填写姓名及电话或邮箱，至少一位有效联系人。'

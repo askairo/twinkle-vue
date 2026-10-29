@@ -71,7 +71,7 @@ onBeforeUnmount(() => {disposed=true;controller?.abort();exportController?.abort
   <div class="page-workspace supplier-workspace" data-supplier-workspace>
     <p v-if="!session.can('supplier:list')" role="alert" class="supplier-alert supplier-alert-error">暂无列表权限，请联系管理员。</p>
     <template v-else>
-      <PageHeader title="业务功能示例" description="主从单据样例：档案、编辑与流程办理（底层路径仍为 /suppliers，技术债）" list-focus/>
+      <PageHeader title="业务功能示例" description="主从单据样例：档案、编辑与流程办理" list-focus/>
       <p v-if="route.query.todo" class="text-xs text-slate-500">工作台 · {{route.query.todo==='approve'?'我的待审批':'我的待修改'}} <button class="button-link" @click="router.replace('/suppliers')">退出待办筛选</button></p>
       <p v-if="error" role="alert" class="supplier-alert supplier-alert-error">{{ error }}</p>
       <p v-if="exportError" role="alert" class="supplier-alert supplier-alert-error">{{ exportError }}</p>

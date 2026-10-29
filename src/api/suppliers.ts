@@ -11,7 +11,7 @@ export type SupplierStep = WorkflowStep
 export interface SupplierRecord { taskDefName?: string; approvedName?: string; approvedBy?: string; approvedTime?: string; remark?: string; state?: number }
 export interface SupplierApproval { progress: SupplierStep[]; tasks: ApprovalParticipant[]; records: { records?: SupplierRecord[] }[]; currentTaskId?: string; canApprove: boolean }
 const base = '/biz/suppliers'
-function required<T>(data: T | undefined): T { if (data === undefined) throw new ApiError('供应商服务返回数据不完整，请刷新重试。', 502); return data }
+function required<T>(data: T | undefined): T { if (data === undefined) throw new ApiError('业务服务返回数据不完整，请刷新重试。', 502); return data }
 async function mutation<T>(operation:Promise<T>):Promise<T>{const result=await operation;window.dispatchEvent(new Event('twinkle:workbench-changed'));return result}
 export const suppliersApi = {
   export: async (query:SupplierQuery,signal?:AbortSignal) => required((await request<string>(`${base}/export`,{method:'POST',query:{keyword:query.keyword,status:query.status,createdFrom:query.createdFrom,createdTo:query.createdTo,...(query.todo?{todo:query.todo,personParam:query.personParam}:{})},signal})).data),
