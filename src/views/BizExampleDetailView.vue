@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { Pencil, Send, Check, X, RefreshCw, Trash2, FileText } from '@lucide/vue'
 import { bizExamplesApi, type BizExample, type BizExampleApproval, type BizExampleAttachment } from '../api/bizExamples'
+import { operationLogApi, BIZ_EXAMPLE_OPERATE_LOG_MODEL, type BizOperationLog } from '../api/operationLog'
 import { download } from '../api/files'
 import { editable, bizExampleStates, bizExampleTime } from '../features/bizexample/model'
 import { useBizExampleWorkspace } from '../features/bizexample/workspace'
@@ -12,7 +13,8 @@ import { useWorkspaceRouter, useWorkspaceState, useWorkspaceLeave } from '../fea
 import { useSession } from '../stores/session'
 const session = useSession(), route = useRoute(), router = useWorkspaceRouter(), workspace = useBizExampleWorkspace()
 const row = ref<BizExample>(), flow = ref<BizExampleApproval>(), loading = ref(false), acting = ref(false), error = ref(''), notice = ref('')
-const tab = ref<'information'|'records'>('information'), approvalMode = ref(false), state = ref(1), remark = ref(''), formError = ref('')
+const tab = ref<'information'|'records'|'oplog'>('information'), approvalMode = ref(false), state = ref(1), remark = ref(''), formError = ref('')
+const oplogs = ref<BizOperationLog[]>([]), oplogError = ref(''), oplogLoading = ref(false)
 const scroll = ref<HTMLElement>(), approvalRemark = ref<HTMLTextAreaElement>()
 const id = computed(() => String(route.params.id)), canEdit = computed(() => !!row.value && editable(row.value,session.user?.userId))
 const records = computed(() => (flow.value?.records || []).flatMap(group => group.records || []))
@@ -23,13 +25,30 @@ useWorkspaceState(()=>({dirty:approvalMode.value&&!!remark.value.trim(),busy:act
 let controller: AbortController | undefined
 function closePanel() { void router.push({path:'/biz-examples',query:route.query}) }
 async function load() {
-  controller?.abort(); const current = new AbortController(); controller = current; loading.value = true; error.value = ''; row.value = undefined; flow.value = undefined; approvalMode.value = false
+  controller?.abort(); const current = new AbortController(); controller = current; loading.value = true; error.value = ''; oplogError.value = ''; row.value = undefined; flow.value = undefined; oplogs.value = []; approvalMode.value = false
   try {
-    const [details,approval] = await Promise.all([bizExamplesApi.detail(id.value,current.signal),bizExamplesApi.approval(id.value,current.signal)])
+    const [details,approval,logs] = await Promise.all([
+      bizExamplesApi.detail(id.value,current.signal),
+      bizExamplesApi.approval(id.value,current.signal),
+      operationLogApi.list(BIZ_EXAMPLE_OPERATE_LOG_MODEL, id.value, current.signal).catch((cause) => {
+        if (!current.signal.aborted) oplogError.value = cause instanceof Error ? cause.message : '读取操作日志失败'
+        return [] as BizOperationLog[]
+      }),
+    ])
     if (current.signal.aborted) return
-    row.value = details; flow.value = approval
+    row.value = details; flow.value = approval; oplogs.value = logs
   } catch (cause) { if (!current.signal.aborted) error.value = cause instanceof Error ? cause.message : '读取单据失败' }
   finally { if (controller === current) loading.value = false }
+}
+
+async function reloadOplogs() {
+  if (!id.value || oplogLoading.value) return
+  oplogLoading.value = true; oplogError.value = ''
+  try {
+    oplogs.value = await operationLogApi.list(BIZ_EXAMPLE_OPERATE_LOG_MODEL, id.value, controller?.signal)
+  } catch (cause) {
+    if (!controller?.signal.aborted) oplogError.value = cause instanceof Error ? cause.message : '读取操作日志失败'
+  } finally { oplogLoading.value = false }
 }
 async function refresh() {
   if (approvalMode.value && remark.value.trim() && !window.confirm('刷新将清除尚未提交的审批意见，确认继续？')) return
@@ -73,10 +92,14 @@ async function approve() {
   } catch (cause) { if (!current?.signal.aborted) formError.value = cause instanceof Error ? cause.message : '审批失败，请刷新任务后核对' }
   finally { acting.value = false }
 }
+const tabs = ['information','records','oplog'] as const
+const tabDomIds = { information: 'supplier-info-tab', records: 'supplier-record-tab', oplog: 'supplier-oplog-tab' } as const
 function tabKey(event: KeyboardEvent) {
   if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return
-  event.preventDefault(); tab.value = event.key === 'Home' ? 'information' : event.key === 'End' ? 'records' : tab.value === 'information' ? 'records' : 'information'
-  void nextTick(() => document.getElementById(tab.value === 'information' ? 'supplier-info-tab' : 'supplier-record-tab')?.focus())
+  event.preventDefault()
+  const index = tabs.indexOf(tab.value)
+  tab.value = event.key === 'Home' ? 'information' : event.key === 'End' ? 'oplog' : event.key === 'ArrowRight' ? tabs[(index + 1) % tabs.length] : tabs[(index - 1 + tabs.length) % tabs.length]
+  void nextTick(() => document.getElementById(tabDomIds[tab.value])?.focus())
 }
 function mayLeave(to: {path:string}) {
   if (to.path === '/login' || workspaceLeave(to)) return true
@@ -95,13 +118,34 @@ onBeforeUnmount(() => controller?.abort())
       <p v-if="error" role="alert" class="supplier-alert supplier-alert-error m-3">{{ error }} <button class="underline" @click="refresh">重新加载</button></p><p v-if="notice" role="status" class="supplier-alert supplier-alert-success m-3">{{ notice }}</p><p v-if="loading" role="status" class="supplier-empty">正在读取单据及流程…</p>
       <div v-if="row && flow && !loading" class="supplier-detail-layout">
         <main class="supplier-detail-main">
-          <div role="tablist" aria-label="单据详情内容" @keydown="tabKey" class="supplier-tabs" style="padding-inline:0"><button id="supplier-info-tab" role="tab" :tabindex="tab==='information' ? 0 : -1" :aria-selected="tab==='information'" aria-controls="supplier-info-panel" @click="tab='information'">资料</button><button id="supplier-record-tab" role="tab" :tabindex="tab==='records' ? 0 : -1" :aria-selected="tab==='records'" aria-controls="supplier-record-panel" @click="tab='records'">审批记录<span class="supplier-count">{{ records.length }}</span></button></div>
+          <div role="tablist" aria-label="单据详情内容" @keydown="tabKey" class="supplier-tabs" style="padding-inline:0"><button id="supplier-info-tab" role="tab" :tabindex="tab==='information' ? 0 : -1" :aria-selected="tab==='information'" aria-controls="supplier-info-panel" @click="tab='information'">资料</button><button id="supplier-record-tab" role="tab" :tabindex="tab==='records' ? 0 : -1" :aria-selected="tab==='records'" aria-controls="supplier-record-panel" @click="tab='records'">审批记录<span class="supplier-count">{{ records.length }}</span></button><button id="supplier-oplog-tab" role="tab" :tabindex="tab==='oplog' ? 0 : -1" :aria-selected="tab==='oplog'" aria-controls="supplier-oplog-panel" @click="tab='oplog'">操作日志<span class="supplier-count">{{ oplogs.length }}</span></button></div>
           <div v-if="tab==='information'" id="supplier-info-panel" role="tabpanel" aria-labelledby="supplier-info-tab">
             <section class="supplier-section"><h2 class="supplier-section-title"><span>基本信息</span></h2><dl class="supplier-description"><div><dt>名称</dt><dd><span class="copy-field"><span>{{ row.bizExampleName }}</span><CopyButton :text="row.bizExampleName" label="名称"/></span></dd></div><div><dt>简称</dt><dd>{{ row.shortName || '—' }}</dd></div><div><dt>外部识别码</dt><dd>{{ row.creditCode || '—' }}</dd></div><div><dt>申请人</dt><dd>{{ row.applicantName }}</dd></div><div><dt>创建时间</dt><dd :title="row.createTime">{{ bizExampleTime(row.createTime) }}</dd></div><div><dt>最近修改</dt><dd :title="row.updateTime">{{ bizExampleTime(row.updateTime) }}</dd></div><div class="is-wide"><dt>地址</dt><dd>{{ row.address || '—' }}</dd></div><div class="is-wide"><dt>备注</dt><dd>{{ row.remark || '—' }}</dd></div></dl></section>
             <section class="supplier-section"><h2 class="supplier-section-title"><span>联系人</span><span class="supplier-muted">{{ row.contacts.length }} 位</span></h2><div class="supplier-subtable"><table v-if="row.contacts.length" class="supplier-table"><thead><tr><th>姓名</th><th>职务</th><th>电话</th><th>邮箱</th><th>主联系人</th></tr></thead><tbody><tr v-for="contact in row.contacts" :key="contact.id"><td>{{ contact.name || '—' }}</td><td>{{ contact.position || '—' }}</td><td>{{ contact.phone || '—' }}</td><td>{{ contact.email || '—' }}</td><td>{{ contact.primaryContact ? '是' : '—' }}</td></tr></tbody></table><p v-else class="supplier-empty">尚未添加联系人。</p></div></section>
             <section class="supplier-section"><h2 class="supplier-section-title"><span>附件</span><span class="supplier-muted">{{ row.qualifications?.length || 0 }} 份</span></h2><p v-if="!row.qualifications?.length" class="supplier-muted">暂无附件。</p><ul v-else class="supplier-file-list"><li v-for="file in row.qualifications" :key="file.fileId" class="supplier-file-item"><FileText :size="15" class="shrink-0"/><span>{{ file.fileName }}</span><button v-if="session.can('bizExample:download')" class="supplier-text-button shrink-0" @click="downloadFile(file)">下载</button></li></ul></section>
           </div>
-          <section v-else id="supplier-record-panel" role="tabpanel" aria-labelledby="supplier-record-tab" class="supplier-section"><div class="supplier-subtable"><table v-if="records.length" class="supplier-table supplier-history-table"><colgroup><col style="width:120px"/><col style="width:120px"/><col style="width:150px"/><col style="width:70px"/><col/></colgroup><thead><tr><th>审批节点</th><th>审批人</th><th>审批时间</th><th>结果</th><th>审批意见 / 备注</th></tr></thead><tbody><tr v-for="(record,index) in records" :key="index"><td>{{ record.taskDefName || '—' }}</td><td>{{ record.approvedName || record.approvedBy || '—' }}</td><td :title="record.approvedTime">{{ bizExampleTime(record.approvedTime) }}</td><td><span class="supplier-status" :data-status="Number(record.state) === 0 ? 'returned' : Number(record.state) === 1 ? 'approved' : 'draft'">{{ Number(record.state) === 0 ? '驳回' : Number(record.state) === 1 ? '通过' : '办理' }}</span></td><td class="supplier-record-remark">{{ record.remark || '—' }}</td></tr></tbody></table><p v-else class="supplier-empty">暂无审批记录。</p></div></section>
+          <section v-else-if="tab==='records'" id="supplier-record-panel" role="tabpanel" aria-labelledby="supplier-record-tab" class="supplier-section"><div class="supplier-subtable"><table v-if="records.length" class="supplier-table supplier-history-table"><colgroup><col style="width:120px"/><col style="width:120px"/><col style="width:150px"/><col style="width:70px"/><col/></colgroup><thead><tr><th>审批节点</th><th>审批人</th><th>审批时间</th><th>结果</th><th>审批意见 / 备注</th></tr></thead><tbody><tr v-for="(record,index) in records" :key="index"><td>{{ record.taskDefName || '—' }}</td><td>{{ record.approvedName || record.approvedBy || '—' }}</td><td :title="record.approvedTime">{{ bizExampleTime(record.approvedTime) }}</td><td><span class="supplier-status" :data-status="Number(record.state) === 0 ? 'returned' : Number(record.state) === 1 ? 'approved' : 'draft'">{{ Number(record.state) === 0 ? '驳回' : Number(record.state) === 1 ? '通过' : '办理' }}</span></td><td class="supplier-record-remark">{{ record.remark || '—' }}</td></tr></tbody></table><p v-else class="supplier-empty">暂无审批记录。</p></div></section>
+          <section v-else id="supplier-oplog-panel" role="tabpanel" aria-labelledby="supplier-oplog-tab" class="supplier-section">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <p class="supplier-muted m-0 text-xs">按业务主键回看 @EnableOperateLog 记录（bizModel：业务功能示例）。</p>
+              <button class="supplier-text-button shrink-0" type="button" :disabled="oplogLoading || acting || loading" @click="reloadOplogs">{{ oplogLoading ? '刷新中…' : '刷新日志' }}</button>
+            </div>
+            <p v-if="oplogError" role="alert" class="supplier-alert supplier-alert-error mb-3">{{ oplogError }} <button class="underline" type="button" @click="reloadOplogs">重试</button></p>
+            <div class="supplier-subtable">
+              <table v-if="oplogs.length" class="supplier-table supplier-history-table">
+                <colgroup><col style="width:160px"/><col style="width:120px"/><col/></colgroup>
+                <thead><tr><th>操作时间</th><th>操作人</th><th>操作内容</th></tr></thead>
+                <tbody>
+                  <tr v-for="(log, index) in oplogs" :key="index">
+                    <td :title="log.operateTime">{{ bizExampleTime(log.operateTime) }}</td>
+                    <td>{{ log.operatorName || log.operator || '—' }}</td>
+                    <td class="supplier-record-remark" style="white-space:pre-wrap">{{ log.content || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p v-else class="supplier-empty">暂无操作日志。保存或提交后可在此查看。</p>
+            </div>
+          </section>
         </main>
         <aside class="supplier-detail-aside"><h2 class="supplier-section-title"><span>{{ approvalMode ? '办理当前任务' : '流程信息' }}</span></h2><dl class="supplier-side-summary"><dt>当前状态</dt><dd>{{ statusLabel }}</dd><dt>当前节点</dt><dd>{{ currentTask?.nodeName || (row.approvalStatus === 'approved' ? '流程已完成' : row.approvalStatus === 'draft' ? '尚未提交' : '暂无活动任务') }}</dd><dt>办理账号</dt><dd>{{ currentTask?.assignee || '—' }}</dd><dt>审批规则</dt><dd>资料审核 → 审批复核</dd></dl>
           <form v-if="approvalMode && flow.canApprove" id="supplier-approval-form" aria-label="单据审批" class="supplier-approval-form" @submit.prevent="approve"><fieldset :disabled="acting"><legend class="text-xs font-medium mb-3">审批意见</legend><div class="flex gap-5 text-xs"><label class="flex items-center gap-2"><input v-model="state" type="radio" name="supplier-decision" :value="1"/>通过</label><label class="flex items-center gap-2"><input v-model="state" type="radio" name="supplier-decision" :value="0"/>驳回</label></div><p v-if="state===0" class="supplier-alert supplier-alert-warning mt-3">退回申请人修改，重提后重新经过两级审批。</p><label class="block mt-3">{{ state===0 ? '驳回原因（必填）' : '审批备注' }}<textarea ref="approvalRemark" v-model="remark" class="field" rows="5" maxlength="1000" :required="state===0"/></label></fieldset><p v-if="formError" role="alert" class="supplier-alert supplier-alert-error mt-3">{{ formError }}</p></form>
