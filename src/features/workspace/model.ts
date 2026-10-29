@@ -61,11 +61,10 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
     ],
   },
   {
-    title: '系统配置',
+    title: '配置中心',
     icon: 'settings',
     children: [
-      { path: '/system/dict', title: '数据字典', permission: 'system:dict:list', icon: 'book' },
-      { path: '/system/data', title: '字典值管理', permission: 'system:dict:list', icon: 'book' },
+      { path: '/system/dict', title: '字典管理', permission: 'system:dict:list', icon: 'book' },
       { path: '/system/config', title: '系统配置', permission: 'system:config:list', icon: 'settings' },
     ],
   },
@@ -83,7 +82,11 @@ export function hasSupplierMenu(menus: MenuTree[]): boolean {
 export const workspaceTabId = (key: string) => 'workspace-tab-' + encodeURIComponent(key)
 export const workspacePanelId = (key: string) => 'workspace-panel-' + encodeURIComponent(key)
 export function menuKey(path: string) {
-  return workspaceLeaves().find(menu => menu.path === path || (menu.path === '/suppliers' && path.startsWith('/suppliers/')))?.path || 'unavailable'
+  return workspaceLeaves().find(menu =>
+    menu.path === path
+    || (menu.path === '/suppliers' && path.startsWith('/suppliers/'))
+    || (menu.path === '/system/dict' && (path === '/system/dict' || path.startsWith('/system/dict/')))
+  )?.path || 'unavailable'
 }
 /** Restore only static authorized menu keys: no URLs, business IDs, queries or form data. */
 export function restoreMenuKeys(raw: unknown, allowed: readonly string[], current: string): string[] {

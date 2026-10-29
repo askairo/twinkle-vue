@@ -10,6 +10,7 @@ export const router = createRouter({
     { path: '/login', component: () => import('./views/LoginView.vue') },
     { path: '/', component: () => import('./layouts/WorkspaceLayout.vue'), children: [
       { path: '', component: () => import('./views/OverviewView.vue'), meta: { title: '工作空间' } },
+      { path: 'system/dict/data/:dictId', component: () => import('./views/SystemListView.vue'), meta: { title: '字典值', resource: 'data' } },
       { path: 'system/:resource', component: () => import('./views/SystemListView.vue'), meta: { title: '系统管理' } },
       { path: 'workflow', component: () => import('./views/WorkflowView.vue'), meta: { title: '审批查询' } /* left nav removed; route kept */ },
       { path: 'applications', component: () => import('./views/ApplicationsView.vue'), meta: { title: '通用申请' } },
