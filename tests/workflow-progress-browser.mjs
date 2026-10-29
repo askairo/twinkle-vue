@@ -7,21 +7,21 @@ import {chromium} from 'playwright'
 const root=path.resolve(import.meta.dirname,'..'),out=root+'/.twinkle/workflow-progress-browser';await fs.mkdir(out,{recursive:true})
 const server=await createServer({root,cacheDir:'.twinkle/workflow-progress-cache',server:{host:'127.0.0.1',port:5178,strictPort:true},define:{'import.meta.env.VITE_DRAFT_SCOPE':JSON.stringify('workflow-progress-synthetic')}})
 let browser,mode='draft',slowStarted=false,releaseSlow;const checks=[],errors=[],requests=[]
-const id='9007199254740993',keys=['task_applicant_node','task_supplier_review','task_supplier_approve'],names=['填写供应商资料','资料审核','准入复核']
+const id='9007199254740993',keys=['task_applicant_node','task_biz_example_review','task_biz_example_approve'],names=['填写业务单据','资料审核','准入复核']
 function steps(){const states={review:['1','3','0'],returned:['3','0','0'],resubmitted:['1','3','0'],approved:['1','1','1']}[mode]||['0','0','0'];const rows=keys.map((key,index)=>({taskDefKey:key,taskDefName:names[index],flowStatus:states[index],sn:index+1,approveName:index===2?'Future participant':'Fixture '+index,approvedTime:index===0?'2026-10-25 10:00:00':mode==='resubmitted'&&index===2?'2026-10-24 09:00:00':undefined}));if(mode==='mixed'){rows[1].flowStatus='9';rows.splice(2,0,{taskDefKey:'unknown',taskDefName:'Unknown node',flowStatus:'other',sn:2.5},{taskDefKey:keys[1],taskDefName:'Repeated review',flowStatus:'3',sn:2.8});rows.at(-1).taskDefName='Future node '+('long-name-'.repeat(28))}return rows.reverse()}
 const mark=text=>{checks.push(text);console.log('PASS '+text)}
 try{
  await server.listen();browser=await chromium.launch({channel:'chrome',headless:true});const context=await browser.newContext({viewport:{width:1920,height:1080},colorScheme:'light'});await context.addInitScript(()=>sessionStorage.setItem('twinkle.token','synthetic-progress-token'))
  await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
   const url=new URL(route.request().url()),p=url.pathname.replace(/^\/api/,'');requests.push(p);let json={code:200}
-  const supplier={id,supplierName:'Synthetic supplier',supplierCode:'SUP000000001',applicantId:'42',applicantName:'Fixture',approvalStatus:mode==='draft'?'draft':mode==='returned'?'returned':mode==='approved'?'approved':'in_review',revision:0,contacts:[],qualifications:[]}
+  const supplier={id,bizExampleName:'Synthetic supplier',bizExampleCode:'SUP000000001',applicantId:'42',applicantName:'Fixture',approvalStatus:mode==='draft'?'draft':mode==='returned'?'returned':mode==='approved'?'approved':'in_review',revision:0,contacts:[],qualifications:[]}
   if(p==='/getInfo')json={code:200,user:{userId:42,userName:'fixture',nickName:'Fixture'},permissions:['*:*:*']}
   else if(p==='/common/report/capabilities')json={code:404,msg:'Unavailable in this legacy-contract fixture'}
-  else if(p==='/getRouters')json={code:200,data:[{path:'/suppliers'}]}
-  else if(p==='/biz/suppliers')json={code:200,rows:[supplier],total:1}
-  else if(p==='/biz/suppliers/tabs')json={code:200,data:[{status:supplier.approvalStatus,count:1}]}
-  else if(p==='/biz/suppliers/'+id)json={code:200,data:supplier}
-  else if(p==='/biz/suppliers/'+id+'/approval')json={code:200,data:{progress:mode==='draft'?[]:steps(),tasks:[],records:mode==='returned'?[{records:[{taskDefName:'资料审核',state:0,remark:'Synthetic return'}]}]:[],canApprove:false}}
+  else if(p==='/getRouters')json={code:200,data:[{path:'/biz-examples'}]}
+  else if(p==='/biz/biz-examples')json={code:200,rows:[supplier],total:1}
+  else if(p==='/biz/biz-examples/tabs')json={code:200,data:[{status:supplier.approvalStatus,count:1}]}
+  else if(p==='/biz/biz-examples/'+id)json={code:200,data:supplier}
+  else if(p==='/biz/biz-examples/'+id+'/approval')json={code:200,data:{progress:mode==='draft'?[]:steps(),tasks:[],records:mode==='returned'?[{records:[{taskDefName:'资料审核',state:0,remark:'Synthetic return'}]}]:[],canApprove:false}}
   else if(p==='/demo/applications')json={code:200,rows:[{id:1,title:'Slow application',status:'in_review'},{id:2,title:'Fast application',status:'in_review'},{id:3,title:'Draft multi application',status:'draft',reviewMode:'all',approvalMode:'single'}],total:3}
   else if(p==='/activiti/workflow/approval/progress'){
    if(url.searchParams.get('bizId')==='1'){slowStarted=true;await new Promise(resolve=>{releaseSlow=resolve});json={code:200,rows:[{taskDefKey:'slow',taskDefName:'STALE MUST NOT RENDER',flowStatus:'1'}]}}
@@ -33,7 +33,7 @@ try{
   try{await route.fulfill({json})}catch(error){if(p!=='/activiti/workflow/approval/progress'||url.searchParams.get('bizId')!=='1')throw error}
  })
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));const progress=page.locator('.supplier-flow-strip .workflow-progress'),items=progress.locator('.workflow-progress-item')
- async function open(state){mode=state;await page.goto('http://127.0.0.1:5178/suppliers/'+id);await items.first().waitFor();await page.getByRole('dialog',{name:'业务单据详情',exact:true}).evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)))}
+ async function open(state){mode=state;await page.goto('http://127.0.0.1:5178/biz-examples/'+id);await items.first().waitFor();await page.getByRole('dialog',{name:'业务单据详情',exact:true}).evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)))}
  await open('draft');assert.deepEqual(await items.locator('.workflow-progress-name').allTextContents(),names);assert.equal(await items.count(),3);assert.equal(await progress.locator('.workflow-progress-arrow').count(),2);assert.equal(await progress.locator('.workflow-plan-note').count(),1);assert.equal(await progress.locator('.workflow-progress-person,.workflow-progress-time').count(),0);assert.equal(await progress.locator('[data-state="done"],[aria-current="step"]').count(),0);mark('unsubmitted supplier shows the full three-node plan and two arrows without invented completion, tasks, assignees or times')
  await open('review');assert.deepEqual(await items.locator('.workflow-progress-name').allTextContents(),names);assert.deepEqual(await items.evaluateAll(nodes=>nodes.map(node=>node.dataset.state)),['done','current','pending']);assert.equal(await items.nth(1).getAttribute('aria-current'),'step');assert.equal(await items.last().locator('.workflow-progress-arrow').count(),0)
  async function colors(){return progress.evaluate(el=>{const root=getComputedStyle(document.documentElement),probe=document.createElement('span');el.append(probe);const color=variable=>{probe.style.color=root.getPropertyValue(variable);return getComputedStyle(probe).color};const expected={done:color('--ink'),pending:color('--ink-muted'),current:color('--accent-ink')};probe.remove();return{expected,actual:[...el.querySelectorAll('.workflow-progress-item')].map(item=>({state:item.dataset.state,color:getComputedStyle(item.querySelector('.workflow-progress-name')).color,opacity:getComputedStyle(item).opacity}))}})}

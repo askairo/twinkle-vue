@@ -10,7 +10,7 @@ const allowed=workspaceLeaves().map(menu=>menu.path)
 test('retired generation route and cached menu cannot restore a runtime entry',async()=>{
  assert.equal(menuKey('/generator'),'unavailable')
  assert.deepEqual(restoreMenuKeys(['/generator'],allowed,'/'),['/'])
- assert.ok(!workspaceLeaves().some(menu=>menu.permission?.startsWith('tool:gen:'))); assert.ok(workspaceMenus.some(isMenuGroup)); assert.ok(!allowed.includes('/applications')); assert.ok(!allowed.includes('/workflow')); assert.ok(allowed.includes('/suppliers')); assert.equal(workspaceLeaves().find(m=>m.path==='/suppliers')?.title,'业务功能示例')
+ assert.ok(!workspaceLeaves().some(menu=>menu.permission?.startsWith('tool:gen:'))); assert.ok(workspaceMenus.some(isMenuGroup)); assert.ok(!allowed.includes('/applications')); assert.ok(!allowed.includes('/workflow')); assert.ok(allowed.includes('/biz-examples')); assert.equal(workspaceLeaves().find(m=>m.path==='/biz-examples')?.title,'业务功能示例')
  assert.ok(!allowed.includes('/system/data'))
  assert.equal(workspaceLeaves().find(m=>m.path==='/system/dict')?.title,'字典管理')
  assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.title==='配置中心'&&node.children.length===2&&node.children.every(c=>['/system/dict','/system/config'].includes(c.path))))
@@ -23,15 +23,15 @@ test('retired generation route and cached menu cannot restore a runtime entry',a
  await assert.rejects(fs.stat(new URL('../src/views/GeneratorView.vue',import.meta.url)),{code:'ENOENT'})
 })
 test('one configurable limit includes pinned home and menu registry has unique stable keys',()=>{assert.equal(MAX_WORKSPACE_TABS,8);assert.equal(new Set(allowed).size,allowed.length);assert.equal(allowed[0],'/')})
-test('supplier subroutes share one tab; dict drill shares 字典管理; system resources have independent identities',()=>{assert.equal(menuKey('/suppliers/9007199254740993/edit'),'/suppliers');assert.equal(menuKey('/suppliers/new'),'/suppliers');assert.equal(menuKey('/system/dict/data/42'),'/system/dict');assert.equal(menuKey('/system/dict'),'/system/dict');assert.notEqual(menuKey('/system/user'),menuKey('/system/role'));assert.equal(menuKey('https://external.invalid'),'unavailable')})
-test('restore accepts only authorized static menu keys, never business URLs or values',()=>{assert.deepEqual(restoreMenuKeys(['/system/user','/system/user','/suppliers/42/edit?q=Secret',{title:'Secret'},'/files','https://external.invalid'],['/','/files'],'/files'),['/','/files']);assert.deepEqual(restoreMenuKeys({query:'Private'},allowed,'/'),['/'])})
+test('supplier subroutes share one tab; dict drill shares 字典管理; system resources have independent identities',()=>{assert.equal(menuKey('/biz-examples/9007199254740993/edit'),'/biz-examples');assert.equal(menuKey('/biz-examples/new'),'/biz-examples');assert.equal(menuKey('/system/dict/data/42'),'/system/dict');assert.equal(menuKey('/system/dict'),'/system/dict');assert.notEqual(menuKey('/system/user'),menuKey('/system/role'));assert.equal(menuKey('https://external.invalid'),'unavailable')})
+test('restore accepts only authorized static menu keys, never business URLs or values',()=>{assert.deepEqual(restoreMenuKeys(['/system/user','/system/user','/biz-examples/42/edit?q=Secret',{title:'Secret'},'/files','https://external.invalid'],['/','/files'],'/files'),['/','/files']);assert.deepEqual(restoreMenuKeys({query:'Private'},allowed,'/'),['/'])})
 test('restore is bounded and reserves a slot for the current deep link',()=>{const full=restoreMenuKeys(allowed,allowed,'/');assert.equal(full.length,8);const reserved=restoreMenuKeys(allowed,allowed,'unavailable');assert.equal(reserved.length,7);assert.equal(reserved[0],'/')})
 test('FIFO evicts only the earliest ordinary opening, not home or an already open destination',()=>{
- const keys=['/','/suppliers','/definitions','/memos','/files','/exports','/system/user','/system/role']
- assert.equal(fifoVictim(keys,'/system/config'),'/suppliers')
+ const keys=['/','/biz-examples','/definitions','/memos','/files','/exports','/system/user','/system/role']
+ assert.equal(fifoVictim(keys,'/system/config'),'/biz-examples')
  assert.equal(fifoVictim(keys,keys[2]),undefined)
  assert.equal(fifoVictim(keys.slice(0,7),'/system/config'),undefined)
- assert.equal(fifoVictim(['/','/workflow','/files','/system/user','/system/post','/system/dict','/system/role','/system/config'],'/suppliers'),'/workflow')
+ assert.equal(fifoVictim(['/','/workflow','/files','/system/user','/system/post','/system/dict','/system/role','/system/config'],'/biz-examples'),'/workflow')
 })
 test('FIFO restore truncates oldest ordinary metadata while keeping home and relative opening order',()=>{
  const restored=restoreMenuKeys(allowed,allowed,'/');assert.deepEqual(restored,['/',...allowed.filter(key=>key!=='/').slice(-7)])

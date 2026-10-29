@@ -17,7 +17,7 @@
     "test:designer:engine": "node tests/designer-engine.mjs",
     "test:multi:browser": "node tests/multi-approver-browser.mjs",
     "test:trees": "node tests/system-tree-browser.mjs",
-    "test:supplier:drawer": "node tests/supplier-drawer-browser.mjs",
+    "test:bizexample:drawer": "node tests/bizexample-drawer-browser.mjs",
     "test:pagination": "node tests/pagination-browser.mjs",
     "test:ui": "node tests/pagination-browser.mjs",
     "test:tabs": "node tests/workspace-tabs-browser.mjs",

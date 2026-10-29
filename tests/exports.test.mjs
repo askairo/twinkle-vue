@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import ts from 'typescript'
 const folder=new URL('../.twinkle/export-unit/',import.meta.url);await fs.mkdir(folder,{recursive:true})
-for(const [source,target] of [['../src/features/supplier/export.ts','filter.mjs'],['../src/api/reports.ts','reports.mjs']]){let code=ts.transpileModule(await fs.readFile(new URL(source,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;code=code.replace("from './client'","from './client.mjs'");await fs.writeFile(new URL(target,folder),code)}
+for(const [source,target] of [['../src/features/bizexample/export.ts','filter.mjs'],['../src/api/reports.ts','reports.mjs']]){let code=ts.transpileModule(await fs.readFile(new URL(source,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;code=code.replace("from './client'","from './client.mjs'");await fs.writeFile(new URL(target,folder),code)}
 await fs.writeFile(new URL('client.mjs',folder),'export class ApiError extends Error{constructor(message,code){super(message);this.code=code}};export const request=(...args)=>globalThis.__reportRequest(...args)')
 const {appliedExportQuery}=await import(new URL('filter.mjs',folder).href),{reportsApi}=await import(new URL('reports.mjs',folder).href)
 test('export uses applied route filters, not current page, edited input or client actor scope',()=>{assert.deepEqual(appliedExportQuery({q:'applied',status:'approved',page:'7',size:'10',createId:'1',userId:'1',keyword:'unsaved'}),{keyword:'applied',status:'approved'});assert.deepEqual(appliedExportQuery({q:['bad'],status:'unknown'}),{keyword:undefined,status:undefined})})

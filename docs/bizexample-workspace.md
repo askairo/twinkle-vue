@@ -4,8 +4,8 @@
 
 ## 路由与交互
 
-- `/suppliers`：父列表保持挂载。
-- `/suppliers/new`、`/suppliers/:id`、`/suppliers/:id/edit`：共享DrawerPanel右侧标签所属抽屉中的新增、详情和编辑，支持直接打开URL。
+- `/biz-examples`：父列表保持挂载。
+- `/biz-examples/new`、`/biz-examples/:id`、`/biz-examples/:id/edit`：共享DrawerPanel右侧标签所属抽屉中的新增、详情和编辑，支持直接打开URL。
 - `q/status/page/size`保存在查询参数；关闭返回列表，保留已应用筛选、分页、表格滚动和操作入口焦点。
 - 保存、提交、审批、删除成功后刷新背景列表及同范围计数；不虚构本地业务成功。
 - 抽屉固定头尾、内容独立滚动；详情采用共享[完整节点进度](workflow-progress.md)：圆标/箭头、已办正常亮色、待办弱化、当前强调，草稿明确展示固定模板计划，历史与本轮状态不混淆。紧凑资料/联系人/资质、审批记录表格及右侧栏办理，不再套中心审批弹框。
@@ -19,9 +19,9 @@
 ```sh
 npm test
 npm run build
-npm run test:supplier:drawer
+npm run test:bizexample:drawer
 ```
 
-最后一项在独立回环端口5178启动Vite，使用本机Chrome与合成API响应，验证空间、路由/深链、保留状态、提交忙碌保护、错误/权限、键盘、手机/主题等交互；**不是数据库或引擎验收**。复制用浏览器内受控剪贴板/execCommand替身验证，不自动改写使用者的系统剪贴板。端口被占用会拒绝，不应停止其他人的服务来抢占。结果在忽略目录`.twinkle/supplier-drawer-browser`。
+最后一项在独立回环端口5178启动Vite，使用本机Chrome与合成API响应，验证空间、路由/深链、保留状态、提交忙碌保护、错误/权限、键盘、手机/主题等交互；**不是数据库或引擎验收**。复制用浏览器内受控剪贴板/execCommand替身验证，不自动改写使用者的系统剪贴板。端口被占用会拒绝，不应停止其他人的服务来抢占。结果在忽略目录`.twinkle/bizexample-drawer-browser`。
 
 本机另有三独立账号的真实浏览器/数据库/文件/引擎验证记录，不随仓库提供凭证或私有启动脚本。不宣称生产、跨平台或所有历史升级认证。

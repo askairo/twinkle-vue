@@ -24,7 +24,7 @@ test('fixed-template plan never invents a task, assignee, completion, time or hi
 })
 test('supplier/application/query share one progress skin and render every node plus only intervening arrows',async()=>{
  const read=file=>fs.readFile(new URL('../'+file,import.meta.url),'utf8')
- for(const file of ['src/features/supplier/SupplierWorkflowStrip.vue','src/views/ApplicationsView.vue','src/views/WorkflowView.vue'])assert.match(await read(file),/<WorkflowProgress/)
+ for(const file of ['src/features/bizexample/BizExampleWorkflowStrip.vue','src/views/ApplicationsView.vue','src/views/WorkflowView.vue'])assert.match(await read(file),/<WorkflowProgress/)
  const component=await read('src/features/workflow/WorkflowProgress.vue');assert.match(component,/v-for="\(step,index\) in nodes"/);assert.match(component,/v-if="index<nodes.length-1"/);assert.match(component,/aria-current/);assert.doesNotMatch(component,/v-html|\.filter\(/);assert.match(component,/progressState\(step.flowStatus\)==='done' && step.approvedTime/)
  const css=await read('src/ui.css');assert.match(css,/data-state="done"\] \{ color:var\(--ink\)/);assert.match(css,/data-state="current"\] \{ color:var\(--accent-ink\)/);assert.match(css,/workflow-progress-item[^}]+color:var\(--ink-muted\)/)
 })

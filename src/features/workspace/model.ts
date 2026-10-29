@@ -6,7 +6,7 @@ export interface WorkspaceMenuLeaf {
   title: string
   permission?: string
   icon: string
-  supplier?: boolean
+  bizExample?: boolean
   reports?: boolean
 }
 
@@ -26,7 +26,7 @@ export function isMenuGroup(node: WorkspaceMenuNode): node is WorkspaceMenuGroup
 /** Nested sidebar IA (UX source). Leaves keep path/permission gates. */
 export const workspaceMenus: WorkspaceMenuNode[] = [
   { path: '/', title: '工作台', icon: 'home' },
-  { path: '/suppliers', title: '业务功能示例', permission: 'supplier:list', icon: 'building', supplier: true },
+  { path: '/biz-examples', title: '业务功能示例', permission: 'bizExample:list', icon: 'building', bizExample: true },
   {
     title: '流程',
     icon: 'workflow',
@@ -76,15 +76,15 @@ export function workspaceLeaves(nodes: readonly WorkspaceMenuNode[] = workspaceM
 }
 
 interface MenuTree { path: string; children?: MenuTree[] }
-export function hasSupplierMenu(menus: MenuTree[]): boolean {
-  return menus.some(menu => menu.path.replace(/^\//, '') === 'suppliers' || hasSupplierMenu(menu.children || []))
+export function hasBizExampleMenu(menus: MenuTree[]): boolean {
+  return menus.some(menu => menu.path.replace(/^\//, '') === 'biz-examples' || hasBizExampleMenu(menu.children || []))
 }
 export const workspaceTabId = (key: string) => 'workspace-tab-' + encodeURIComponent(key)
 export const workspacePanelId = (key: string) => 'workspace-panel-' + encodeURIComponent(key)
 export function menuKey(path: string) {
   return workspaceLeaves().find(menu =>
     menu.path === path
-    || (menu.path === '/suppliers' && path.startsWith('/suppliers/'))
+    || (menu.path === '/biz-examples' && path.startsWith('/biz-examples/'))
     || (menu.path === '/system/dict' && (path === '/system/dict' || path.startsWith('/system/dict/')))
   )?.path || 'unavailable'
 }

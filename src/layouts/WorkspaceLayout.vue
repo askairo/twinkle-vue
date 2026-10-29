@@ -9,13 +9,13 @@ import UserAvatar from '../components/UserAvatar.vue'
 import TodoReminder from '../components/TodoReminder.vue'
 import WorkspacePage from '../features/workspace/WorkspacePage.vue'
 import WorkspaceTabs from '../features/workspace/WorkspaceTabs.vue'
-import { hasSupplierMenu, isMenuGroup, MAX_WORKSPACE_TABS, menuKey, workspaceMenus, type WorkspaceMenuLeaf } from '../features/workspace/model'
+import { hasBizExampleMenu, isMenuGroup, MAX_WORKSPACE_TABS, menuKey, workspaceMenus, type WorkspaceMenuLeaf } from '../features/workspace/model'
 import { workspace, type WorkspaceTab } from '../features/workspace/runtime'
 const session=useSession(),route=useRoute(),router=useRouter(),open=ref(false),personal=ref<InstanceType<typeof PersonalCenter>>()
 const {tabs,notice,active:activeTab}=workspace
 const icons={home:LayoutDashboard,users:Users,shield:ShieldCheck,building:Building2,book:BookOpen,workflow:Workflow,tree:ListTree,settings:SlidersHorizontal,briefcase:Briefcase,file:Paperclip}
 function leafAllowed(menu: WorkspaceMenuLeaf) {
-  return (!menu.permission || session.can(menu.permission)) && (!menu.supplier || hasSupplierMenu(session.menus)) && (!menu.reports || session.exportsEnabled)
+  return (!menu.permission || session.can(menu.permission)) && (!menu.bizExample || hasBizExampleMenu(session.menus)) && (!menu.reports || session.exportsEnabled)
 }
 type IconComp = (typeof icons)[keyof typeof icons]
 type NavLeaf = Omit<WorkspaceMenuLeaf, 'icon'> & { kind: 'leaf'; icon: IconComp }

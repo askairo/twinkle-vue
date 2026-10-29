@@ -5,7 +5,7 @@ import DrawerPanel from '../../components/DrawerPanel.vue'
 import WorkbenchReturn from '../../components/WorkbenchReturn.vue'
 import { useWorkspaceRouter } from '../workspace/context'
 const route=useRoute(),router=useWorkspaceRouter(),panel=ref<InstanceType<typeof DrawerPanel>>()
-function requestClose(){void router.push({path:'/suppliers',query:route.query})}
+function requestClose(){void router.push({path:'/biz-examples',query:route.query})}
 watch(()=>route.path,async()=>{await nextTick();panel.value?.focusHeading()})
 defineExpose({close:()=>panel.value?.close()})
 </script>

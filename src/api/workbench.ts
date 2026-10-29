@@ -1,5 +1,5 @@
 import {request,ApiError,type ApiResult} from './client'
-export type BusinessType='supplier'|'application'
+export type BusinessType='bizExample'|'application'
 export type TodoAction='approve'|'resubmit'
 export interface TodoItem {action:TodoAction;label:string;count:number}
 export interface TodoGroup {businessType:BusinessType;businessName:string;actions:TodoItem[]}
@@ -9,7 +9,7 @@ function validate(data:TodoGroup[]|undefined):TodoGroup[]{
  if(!Array.isArray(data))throw bad()
  const businesses=new Set<string>()
  for(const group of data){
-  if(!group||!['supplier','application'].includes(group.businessType)||businesses.has(group.businessType)||!Array.isArray(group.actions)||!group.actions.length)throw bad()
+  if(!group||!['bizExample','application'].includes(group.businessType)||businesses.has(group.businessType)||!Array.isArray(group.actions)||!group.actions.length)throw bad()
   businesses.add(group.businessType);const actions=new Set<string>()
   for(const item of group.actions){if(!item||!['approve','resubmit'].includes(item.action)||actions.has(item.action)||!Number.isSafeInteger(item.count)||item.count<=0)throw bad();actions.add(item.action)}
  }

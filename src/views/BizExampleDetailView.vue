@@ -2,30 +2,30 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { Pencil, Send, Check, X, RefreshCw, Trash2, FileText } from '@lucide/vue'
-import { suppliersApi, type Supplier, type SupplierApproval, type SupplierAttachment } from '../api/suppliers'
+import { bizExamplesApi, type BizExample, type BizExampleApproval, type BizExampleAttachment } from '../api/bizExamples'
 import { download } from '../api/files'
-import { editable, supplierStates, supplierTime } from '../features/supplier/model'
-import { useSupplierWorkspace } from '../features/supplier/workspace'
-import SupplierWorkflowStrip from '../features/supplier/SupplierWorkflowStrip.vue'
+import { editable, bizExampleStates, bizExampleTime } from '../features/bizexample/model'
+import { useBizExampleWorkspace } from '../features/bizexample/workspace'
+import BizExampleWorkflowStrip from '../features/bizexample/BizExampleWorkflowStrip.vue'
 import CopyButton from '../components/CopyButton.vue'
 import { useWorkspaceRouter, useWorkspaceState, useWorkspaceLeave } from '../features/workspace/context'
 import { useSession } from '../stores/session'
-const session = useSession(), route = useRoute(), router = useWorkspaceRouter(), workspace = useSupplierWorkspace()
-const row = ref<Supplier>(), flow = ref<SupplierApproval>(), loading = ref(false), acting = ref(false), error = ref(''), notice = ref('')
+const session = useSession(), route = useRoute(), router = useWorkspaceRouter(), workspace = useBizExampleWorkspace()
+const row = ref<BizExample>(), flow = ref<BizExampleApproval>(), loading = ref(false), acting = ref(false), error = ref(''), notice = ref('')
 const tab = ref<'information'|'records'>('information'), approvalMode = ref(false), state = ref(1), remark = ref(''), formError = ref('')
 const scroll = ref<HTMLElement>(), approvalRemark = ref<HTMLTextAreaElement>()
 const id = computed(() => String(route.params.id)), canEdit = computed(() => !!row.value && editable(row.value,session.user?.userId))
 const records = computed(() => (flow.value?.records || []).flatMap(group => group.records || []))
 const currentTask = computed(() => flow.value?.tasks.find(task => task.taskId === flow.value?.currentTaskId) || flow.value?.tasks.find(task => task.status === 'pending'))
-const statusLabel = computed(() => row.value ? supplierStates[row.value.approvalStatus as keyof typeof supplierStates] || row.value.approvalStatus : '')
+const statusLabel = computed(() => row.value ? bizExampleStates[row.value.approvalStatus as keyof typeof bizExampleStates] || row.value.approvalStatus : '')
 const workspaceLeave=useWorkspaceLeave()
 useWorkspaceState(()=>({dirty:approvalMode.value&&!!remark.value.trim(),busy:acting.value}))
 let controller: AbortController | undefined
-function closePanel() { void router.push({path:'/suppliers',query:route.query}) }
+function closePanel() { void router.push({path:'/biz-examples',query:route.query}) }
 async function load() {
   controller?.abort(); const current = new AbortController(); controller = current; loading.value = true; error.value = ''; row.value = undefined; flow.value = undefined; approvalMode.value = false
   try {
-    const [details,approval] = await Promise.all([suppliersApi.detail(id.value,current.signal),suppliersApi.approval(id.value,current.signal)])
+    const [details,approval] = await Promise.all([bizExamplesApi.detail(id.value,current.signal),bizExamplesApi.approval(id.value,current.signal)])
     if (current.signal.aborted) return
     row.value = details; flow.value = approval
   } catch (cause) { if (!current.signal.aborted) error.value = cause instanceof Error ? cause.message : '读取单据失败' }
@@ -38,18 +38,18 @@ async function refresh() {
 async function submit() {
   if (acting.value || !window.confirm('确认提交两级审批？审批中资料将只读。')) return
   acting.value = true; error.value = ''; const current = controller
-  try { await suppliersApi.submit(id.value,current?.signal); notice.value = '已提交审批。'; await load(); await workspace.refresh() }
+  try { await bizExamplesApi.submit(id.value,current?.signal); notice.value = '已提交审批。'; await load(); await workspace.refresh() }
   catch (cause) { if (!current?.signal.aborted) error.value = cause instanceof Error ? cause.message : '提交失败' }
   finally { acting.value = false }
 }
 async function remove() {
   if (acting.value || !window.confirm('确认删除这份从未提交的草稿？联系人会一同逻辑删除。')) return
   acting.value = true; error.value = ''
-  try { await suppliersApi.remove(id.value); await workspace.refresh(); acting.value = false; closePanel() }
+  try { await bizExamplesApi.remove(id.value); await workspace.refresh(); acting.value = false; closePanel() }
   catch (cause) { error.value = cause instanceof Error ? cause.message : '删除失败' }
   finally { acting.value = false }
 }
-async function downloadFile(file: SupplierAttachment) {
+async function downloadFile(file: BizExampleAttachment) {
   try {
     const blob = await download(file.fileId), url = URL.createObjectURL(blob)
     const link = document.createElement('a'); link.href = url; link.download = file.fileName; link.click()
@@ -67,7 +67,7 @@ async function approve() {
   if (state.value === 0 && !remark.value.trim()) { formError.value = '请填写驳回原因。'; return }
   acting.value = true; formError.value = ''; const current = controller
   try {
-    await suppliersApi.approve(id.value,{taskId:flow.value.currentTaskId,state:state.value,remark:remark.value.trim()},current?.signal)
+    await bizExamplesApi.approve(id.value,{taskId:flow.value.currentTaskId,state:state.value,remark:remark.value.trim()},current?.signal)
     notice.value = state.value === 1 ? '审批已通过，已刷新最新流程状态。' : '已退回申请人修改。'
     approvalMode.value = false; await load(); await workspace.refresh()
   } catch (cause) { if (!current?.signal.aborted) formError.value = cause instanceof Error ? cause.message : '审批失败，请刷新任务后核对' }
@@ -89,19 +89,19 @@ onBeforeUnmount(() => controller?.abort())
 </script>
 <template>
   <article class="supplier-panel" :aria-busy="loading || acting">
-    <header class="supplier-panel-header"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><div class="copy-field"><h1 tabindex="-1" data-panel-focus>{{ row?.supplierName || '单据详情' }}</h1><CopyButton :text="row?.supplierName" label="名称"/></div><span v-if="row" class="supplier-status" :data-status="row.approvalStatus">{{ statusLabel }}</span></div><div class="supplier-header-meta"><span class="copy-field"><span>{{ row?.supplierCode || '正在读取…' }}</span><CopyButton :text="row?.supplierCode" label="单据编号"/></span><span v-if="row">申请人：{{ row.applicantName }}</span><span v-if="row?.createTime" :title="row.createTime">创建：{{ supplierTime(row.createTime) }}</span></div></div><div class="supplier-header-tools"><button class="supplier-icon-button" aria-label="刷新详情" :disabled="acting || loading" @click="refresh"><RefreshCw :size="15"/></button><button class="supplier-icon-button" aria-label="关闭工作窗口" :disabled="acting" @click="closePanel"><X :size="18"/></button></div></header>
-    <SupplierWorkflowStrip v-if="row && flow" :progress="flow.progress" :draft="row.approvalStatus === 'draft'" :record-count="records.length" @records="tab='records'"/>
+    <header class="supplier-panel-header"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><div class="copy-field"><h1 tabindex="-1" data-panel-focus>{{ row?.bizExampleName || '单据详情' }}</h1><CopyButton :text="row?.bizExampleName" label="名称"/></div><span v-if="row" class="supplier-status" :data-status="row.approvalStatus">{{ statusLabel }}</span></div><div class="supplier-header-meta"><span class="copy-field"><span>{{ row?.bizExampleCode || '正在读取…' }}</span><CopyButton :text="row?.bizExampleCode" label="单据编号"/></span><span v-if="row">申请人：{{ row.applicantName }}</span><span v-if="row?.createTime" :title="row.createTime">创建：{{ bizExampleTime(row.createTime) }}</span></div></div><div class="supplier-header-tools"><button class="supplier-icon-button" aria-label="刷新详情" :disabled="acting || loading" @click="refresh"><RefreshCw :size="15"/></button><button class="supplier-icon-button" aria-label="关闭工作窗口" :disabled="acting" @click="closePanel"><X :size="18"/></button></div></header>
+    <BizExampleWorkflowStrip v-if="row && flow" :progress="flow.progress" :draft="row.approvalStatus === 'draft'" :record-count="records.length" @records="tab='records'"/>
     <div ref="scroll" class="supplier-panel-scroll">
       <p v-if="error" role="alert" class="supplier-alert supplier-alert-error m-3">{{ error }} <button class="underline" @click="refresh">重新加载</button></p><p v-if="notice" role="status" class="supplier-alert supplier-alert-success m-3">{{ notice }}</p><p v-if="loading" role="status" class="supplier-empty">正在读取单据及流程…</p>
       <div v-if="row && flow && !loading" class="supplier-detail-layout">
         <main class="supplier-detail-main">
           <div role="tablist" aria-label="单据详情内容" @keydown="tabKey" class="supplier-tabs" style="padding-inline:0"><button id="supplier-info-tab" role="tab" :tabindex="tab==='information' ? 0 : -1" :aria-selected="tab==='information'" aria-controls="supplier-info-panel" @click="tab='information'">资料</button><button id="supplier-record-tab" role="tab" :tabindex="tab==='records' ? 0 : -1" :aria-selected="tab==='records'" aria-controls="supplier-record-panel" @click="tab='records'">审批记录<span class="supplier-count">{{ records.length }}</span></button></div>
           <div v-if="tab==='information'" id="supplier-info-panel" role="tabpanel" aria-labelledby="supplier-info-tab">
-            <section class="supplier-section"><h2 class="supplier-section-title"><span>基本信息</span></h2><dl class="supplier-description"><div><dt>名称</dt><dd><span class="copy-field"><span>{{ row.supplierName }}</span><CopyButton :text="row.supplierName" label="名称"/></span></dd></div><div><dt>简称</dt><dd>{{ row.shortName || '—' }}</dd></div><div><dt>外部识别码</dt><dd>{{ row.creditCode || '—' }}</dd></div><div><dt>申请人</dt><dd>{{ row.applicantName }}</dd></div><div><dt>创建时间</dt><dd :title="row.createTime">{{ supplierTime(row.createTime) }}</dd></div><div><dt>最近修改</dt><dd :title="row.updateTime">{{ supplierTime(row.updateTime) }}</dd></div><div class="is-wide"><dt>地址</dt><dd>{{ row.address || '—' }}</dd></div><div class="is-wide"><dt>备注</dt><dd>{{ row.remark || '—' }}</dd></div></dl></section>
+            <section class="supplier-section"><h2 class="supplier-section-title"><span>基本信息</span></h2><dl class="supplier-description"><div><dt>名称</dt><dd><span class="copy-field"><span>{{ row.bizExampleName }}</span><CopyButton :text="row.bizExampleName" label="名称"/></span></dd></div><div><dt>简称</dt><dd>{{ row.shortName || '—' }}</dd></div><div><dt>外部识别码</dt><dd>{{ row.creditCode || '—' }}</dd></div><div><dt>申请人</dt><dd>{{ row.applicantName }}</dd></div><div><dt>创建时间</dt><dd :title="row.createTime">{{ bizExampleTime(row.createTime) }}</dd></div><div><dt>最近修改</dt><dd :title="row.updateTime">{{ bizExampleTime(row.updateTime) }}</dd></div><div class="is-wide"><dt>地址</dt><dd>{{ row.address || '—' }}</dd></div><div class="is-wide"><dt>备注</dt><dd>{{ row.remark || '—' }}</dd></div></dl></section>
             <section class="supplier-section"><h2 class="supplier-section-title"><span>联系人</span><span class="supplier-muted">{{ row.contacts.length }} 位</span></h2><div class="supplier-subtable"><table v-if="row.contacts.length" class="supplier-table"><thead><tr><th>姓名</th><th>职务</th><th>电话</th><th>邮箱</th><th>主联系人</th></tr></thead><tbody><tr v-for="contact in row.contacts" :key="contact.id"><td>{{ contact.name || '—' }}</td><td>{{ contact.position || '—' }}</td><td>{{ contact.phone || '—' }}</td><td>{{ contact.email || '—' }}</td><td>{{ contact.primaryContact ? '是' : '—' }}</td></tr></tbody></table><p v-else class="supplier-empty">尚未添加联系人。</p></div></section>
-            <section class="supplier-section"><h2 class="supplier-section-title"><span>附件</span><span class="supplier-muted">{{ row.qualifications?.length || 0 }} 份</span></h2><p v-if="!row.qualifications?.length" class="supplier-muted">暂无附件。</p><ul v-else class="supplier-file-list"><li v-for="file in row.qualifications" :key="file.fileId" class="supplier-file-item"><FileText :size="15" class="shrink-0"/><span>{{ file.fileName }}</span><button v-if="session.can('supplier:download')" class="supplier-text-button shrink-0" @click="downloadFile(file)">下载</button></li></ul></section>
+            <section class="supplier-section"><h2 class="supplier-section-title"><span>附件</span><span class="supplier-muted">{{ row.qualifications?.length || 0 }} 份</span></h2><p v-if="!row.qualifications?.length" class="supplier-muted">暂无附件。</p><ul v-else class="supplier-file-list"><li v-for="file in row.qualifications" :key="file.fileId" class="supplier-file-item"><FileText :size="15" class="shrink-0"/><span>{{ file.fileName }}</span><button v-if="session.can('bizExample:download')" class="supplier-text-button shrink-0" @click="downloadFile(file)">下载</button></li></ul></section>
           </div>
-          <section v-else id="supplier-record-panel" role="tabpanel" aria-labelledby="supplier-record-tab" class="supplier-section"><div class="supplier-subtable"><table v-if="records.length" class="supplier-table supplier-history-table"><colgroup><col style="width:120px"/><col style="width:120px"/><col style="width:150px"/><col style="width:70px"/><col/></colgroup><thead><tr><th>审批节点</th><th>审批人</th><th>审批时间</th><th>结果</th><th>审批意见 / 备注</th></tr></thead><tbody><tr v-for="(record,index) in records" :key="index"><td>{{ record.taskDefName || '—' }}</td><td>{{ record.approvedName || record.approvedBy || '—' }}</td><td :title="record.approvedTime">{{ supplierTime(record.approvedTime) }}</td><td><span class="supplier-status" :data-status="Number(record.state) === 0 ? 'returned' : Number(record.state) === 1 ? 'approved' : 'draft'">{{ Number(record.state) === 0 ? '驳回' : Number(record.state) === 1 ? '通过' : '办理' }}</span></td><td class="supplier-record-remark">{{ record.remark || '—' }}</td></tr></tbody></table><p v-else class="supplier-empty">暂无审批记录。</p></div></section>
+          <section v-else id="supplier-record-panel" role="tabpanel" aria-labelledby="supplier-record-tab" class="supplier-section"><div class="supplier-subtable"><table v-if="records.length" class="supplier-table supplier-history-table"><colgroup><col style="width:120px"/><col style="width:120px"/><col style="width:150px"/><col style="width:70px"/><col/></colgroup><thead><tr><th>审批节点</th><th>审批人</th><th>审批时间</th><th>结果</th><th>审批意见 / 备注</th></tr></thead><tbody><tr v-for="(record,index) in records" :key="index"><td>{{ record.taskDefName || '—' }}</td><td>{{ record.approvedName || record.approvedBy || '—' }}</td><td :title="record.approvedTime">{{ bizExampleTime(record.approvedTime) }}</td><td><span class="supplier-status" :data-status="Number(record.state) === 0 ? 'returned' : Number(record.state) === 1 ? 'approved' : 'draft'">{{ Number(record.state) === 0 ? '驳回' : Number(record.state) === 1 ? '通过' : '办理' }}</span></td><td class="supplier-record-remark">{{ record.remark || '—' }}</td></tr></tbody></table><p v-else class="supplier-empty">暂无审批记录。</p></div></section>
         </main>
         <aside class="supplier-detail-aside"><h2 class="supplier-section-title"><span>{{ approvalMode ? '办理当前任务' : '流程信息' }}</span></h2><dl class="supplier-side-summary"><dt>当前状态</dt><dd>{{ statusLabel }}</dd><dt>当前节点</dt><dd>{{ currentTask?.nodeName || (row.approvalStatus === 'approved' ? '流程已完成' : row.approvalStatus === 'draft' ? '尚未提交' : '暂无活动任务') }}</dd><dt>办理账号</dt><dd>{{ currentTask?.assignee || '—' }}</dd><dt>审批规则</dt><dd>资料审核 → 审批复核</dd></dl>
           <form v-if="approvalMode && flow.canApprove" id="supplier-approval-form" aria-label="单据审批" class="supplier-approval-form" @submit.prevent="approve"><fieldset :disabled="acting"><legend class="text-xs font-medium mb-3">审批意见</legend><div class="flex gap-5 text-xs"><label class="flex items-center gap-2"><input v-model="state" type="radio" name="supplier-decision" :value="1"/>通过</label><label class="flex items-center gap-2"><input v-model="state" type="radio" name="supplier-decision" :value="0"/>驳回</label></div><p v-if="state===0" class="supplier-alert supplier-alert-warning mt-3">退回申请人修改，重提后重新经过两级审批。</p><label class="block mt-3">{{ state===0 ? '驳回原因（必填）' : '审批备注' }}<textarea ref="approvalRemark" v-model="remark" class="field" rows="5" maxlength="1000" :required="state===0"/></label></fieldset><p v-if="formError" role="alert" class="supplier-alert supplier-alert-error mt-3">{{ formError }}</p></form>
@@ -109,6 +109,6 @@ onBeforeUnmount(() => controller?.abort())
         </aside>
       </div>
     </div>
-    <footer class="supplier-panel-footer"><span class="supplier-muted">{{ row?.approvalStatus==='approved' ? '已通过，资料只读' : row?.approvalStatus==='in_review' ? '审批期间资料只读，请等待审核结果' : row?.approvalStatus==='returned' ? '修改后重提将重新经过两级审批' : '草稿可继续完善，提交后进入资料审核' }}</span><div class="supplier-panel-footer-actions"><template v-if="approvalMode && flow?.canApprove"><button class="button-secondary" :disabled="acting" @click="approvalMode=false">取消审批</button><button type="submit" form="supplier-approval-form" class="button" :disabled="acting">{{ acting ? '正在办理…' : '确定' }}</button></template><template v-else><button v-if="canEdit && row?.approvalStatus==='draft' && session.can('supplier:remove')" class="button-secondary button-danger" :disabled="acting || loading" @click="remove"><Trash2 :size="14"/>删除草稿</button><RouterLink v-if="canEdit && session.can('supplier:edit')" :to="{path:`/suppliers/${id}/edit`,query:route.query}" class="button-secondary"><Pencil :size="14"/>编辑</RouterLink><button v-if="canEdit && session.can('supplier:submit')" class="button" :disabled="acting || loading" @click="submit"><Send :size="14"/>{{ row?.approvalStatus==='returned' ? '重新提交' : '提交审批' }}</button><button v-if="flow?.canApprove" class="button" :disabled="acting || loading" @click="openApproval"><Check :size="14"/>审批</button><button class="button-secondary" :disabled="acting" @click="closePanel">关闭</button></template></div></footer>
+    <footer class="supplier-panel-footer"><span class="supplier-muted">{{ row?.approvalStatus==='approved' ? '已通过，资料只读' : row?.approvalStatus==='in_review' ? '审批期间资料只读，请等待审核结果' : row?.approvalStatus==='returned' ? '修改后重提将重新经过两级审批' : '草稿可继续完善，提交后进入资料审核' }}</span><div class="supplier-panel-footer-actions"><template v-if="approvalMode && flow?.canApprove"><button class="button-secondary" :disabled="acting" @click="approvalMode=false">取消审批</button><button type="submit" form="supplier-approval-form" class="button" :disabled="acting">{{ acting ? '正在办理…' : '确定' }}</button></template><template v-else><button v-if="canEdit && row?.approvalStatus==='draft' && session.can('bizExample:remove')" class="button-secondary button-danger" :disabled="acting || loading" @click="remove"><Trash2 :size="14"/>删除草稿</button><RouterLink v-if="canEdit && session.can('bizExample:edit')" :to="{path:`/biz-examples/${id}/edit`,query:route.query}" class="button-secondary"><Pencil :size="14"/>编辑</RouterLink><button v-if="canEdit && session.can('bizExample:submit')" class="button" :disabled="acting || loading" @click="submit"><Send :size="14"/>{{ row?.approvalStatus==='returned' ? '重新提交' : '提交审批' }}</button><button v-if="flow?.canApprove" class="button" :disabled="acting || loading" @click="openApproval"><Check :size="14"/>审批</button><button class="button-secondary" :disabled="acting" @click="closePanel">关闭</button></template></div></footer>
   </article>
 </template>

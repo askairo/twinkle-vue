@@ -44,7 +44,7 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 7. **权限 UI** — `session.can('…')` 控制按钮/入口；未授权显示明确态，不假装空列表。
 8. **验证** — 至少 `npm run typecheck`；改共享交互再加对应 `npm test` / 专项 browser 脚本。不宣称未跑过的引擎/DB 验收。
 
-普通 CRUD **不要**从供应商样例整包复制：联系人主从、资质附件、审批钩子、导出、创建幂等、工作台提醒等仅在明确需求时按专题文档接入。供应商边界见 `docs/supplier-workspace.md`。
+普通 CRUD **不要**从供应商样例整包复制：联系人主从、资质附件、审批钩子、导出、创建幂等、工作台提醒等仅在明确需求时按专题文档接入。供应商边界见 `docs/bizexample-workspace.md`。
 
 ## 列表 + 右侧 DrawerPanel
 
@@ -53,7 +53,7 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 - 桌面右滑入、手机占满工作区宽，不遮住顶部标签栏。类名：`.dialog-header`、`.drawer-form`、`.drawer-body`、`.dialog-footer.drawer-footer`。
 - 关闭路径统一：遮罩/Escape/X → 允许后才滑出；`busy` / `before-close` 保护；401/卸载可即时清理。
 - 表单式：`ref.showModal()` 打开；保存中禁改字段、禁重复提交；程序 `close()` 可在保存态结束后触发。
-- 路由式（参考 `SupplierDrawer`）：`auto-open`、`close-on-request=false`；守卫确认后父路由等关闭动画再离开；保留未保存确认与上传/提交防误关。
+- 路由式（参考 `BizExampleDrawer`）：`auto-open`、`close-on-request=false`；守卫确认后父路由等关闭动画再离开；保留未保存确认与上传/提交防误关。
 - 打开抽屉时**不要**为了详情重查并打乱背景列表的已应用筛选/分页/滚动；保存成功后再刷新列表与相关计数。
 - 系统树形资源（部门/菜单）全量树 + 摘要栏，不把客户端截取伪装成服务端分页。详见 `docs/ui-system.md`、`docs/system-tree-views.md`。
 
@@ -114,7 +114,7 @@ const router = useWorkspaceRouter()
 | 单元/节点测试 | `npm test` |
 | 工作标签 | `npm run test:tabs` |
 | 分页/UI | `npm run test:ui` 或 `npm run test:pagination` |
-| 抽屉样例 | `npm run test:supplier:drawer` |
+| 抽屉样例 | `npm run test:bizexample:drawer` |
 | 主题 / 进度 / 树 / 头像 | `npm run test:theme`、`test:progress`、`test:trees`、`test:header` |
 
 Browser 专项通常占用独立回环 **5178** + 本机 Chrome + 合成 API；端口被占须拒绝，**不要停别人的预览抢端口**。合成 API ≠ 引擎/数据库验收。只改 `AGENTS.md` / 文档时注明未改 TS，可跳过完整 `npm test`，但仍建议跑 `typecheck` 确认仓库基线可编译（可选）。
@@ -132,7 +132,7 @@ Browser 专项通常占用独立回环 **5178** + 本机 Chrome + 合成 API；�
 
 - `docs/ui-system.md` — 控件、全宽壳、分页、抽屉
 - `docs/workspace-tabs.md` — 标签、缓存、脏忙、持久化边界
-- `docs/supplier-workspace.md` — 复杂样例边界（按需裁剪）
+- `docs/bizexample-workspace.md` — 复杂样例边界（按需裁剪）
 - `docs/workflow-progress.md` / `docs/workbench.md` / `docs/export-center.md` / `docs/personal-center.md` / `docs/theme.md`
 
 ## 工作区与交付

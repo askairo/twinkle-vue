@@ -32,7 +32,7 @@
 
 - 打开从右向左滑入；局部遮罩或原生模态外部点击、Escape和X发起同一关闭流程，允许后才向右滑出。`busy`/`before-close`保护仍有效，点击内部不误关；减少动画时跳过动效。FIFO/401/卸载即时清理，不等待关闭动画。
 - 表单式调用：组件ref的`showModal()`打开；成功后`await close()`，待动画结束再公告成功/更新背景，即使保存状态尚未退出也允许程序关闭。
-- 路由式调用：供应商的`SupplierDrawer`仅是适配器，`auto-open`、`close-on-request=false`；子路由原守卫确认允许后，父路由等待关闭动画再完成离开，保留未保存/审批意见确认及上传/提交防误关。
+- 路由式调用：供应商的`BizExampleDrawer`仅是适配器，`auto-open`、`close-on-request=false`；子路由原守卫确认允许后，父路由等待关闭动画再完成离开，保留未保存/审批意见确认及上传/提交防误关。
 - 顶部头像打开全局[个人中心](personal-center.md)，窄抽屉变体与业务页无标签关联；主题为图标双态，不再有选择浮层。浏览器危险操作确认不是编辑器。
 
 ## 共享审批进度
@@ -41,6 +41,6 @@
 
 ## 验证
 
-`npm test`、`npm run build`、`npm run test:tabs`、`npm run test:ui`及`npm run test:supplier:drawer`、`npm run test:header`及`npm run test:progress`。UI验证使用本机Chrome与合成API，端口5178必须空闲，不触碰已有5176预览；包含共享token跨页面/抽屉生效、真实分页参数、全宽几何、全部管理表单右滑、忙碌禁关、手机暗色等。合成API不是引擎认证，复制替身不会改写用户系统剪贴板。
+`npm test`、`npm run build`、`npm run test:tabs`、`npm run test:ui`及`npm run test:bizexample:drawer`、`npm run test:header`及`npm run test:progress`。UI验证使用本机Chrome与合成API，端口5178必须空闲，不触碰已有5176预览；包含共享token跨页面/抽屉生效、真实分页参数、全宽几何、全部管理表单右滑、忙碌禁关、手机暗色等。合成API不是引擎认证，复制替身不会改写用户系统剪贴板。
 
 本机专用环境另有三账号供应商真实浏览器/DB/存储/引擎及六种系统列表的只读分页检查；私有凭证和启动脚本不随源码发布。不宣称生产或跨平台认证。
