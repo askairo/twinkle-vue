@@ -7,7 +7,7 @@ import {todoHandoff,consumeTodo} from '../features/workbench/model'
 import { Plus, RefreshCw, X, Send, Check, CornerUpLeft, Pencil, Trash2 } from '@lucide/vue'
 import { request, ApiError } from '../api/client'
 import { useSession } from '../stores/session'
-import { approvalModeLabels as modeLabels, type ApprovalParticipant as Participant } from '../api/approval'
+import { approvalModeLabels as modeLabels, batchApproval, type ApprovalParticipant as Participant } from '../api/approval'
 import ApprovalParticipants from '../features/workflow/ApprovalParticipants.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -29,6 +29,9 @@ let listController: AbortController | undefined
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
+const checkedIds = ref<(string|number)[]>([])
+const batchRemark = ref('')
+const batchBusy = ref(false)
 const modal = ref<InstanceType<typeof DrawerPanel>>()
 const editingId = ref<string | number>()
 const editingStatus = ref('')
@@ -51,7 +54,7 @@ const target = ref('')
 const remark = ref('')
 const statusLabels: Record<string, string> = { draft: '草稿', in_review: '审批中', returned: '已退回', approved: '已通过', invalid: '已作废' }
 const formBaseline=ref('')
-useWorkspaceState(()=>({busy:busy.value||saving.value||progressBusy.value,dirty:(!!modal.value?.isOpen&&JSON.stringify(form.value)!==formBaseline.value)||(canAct.value&&!!remark.value.trim())}))
+useWorkspaceState(()=>({busy:busy.value||saving.value||progressBusy.value||batchBusy.value,dirty:(!!modal.value?.isOpen&&JSON.stringify(form.value)!==formBaseline.value)||(canAct.value&&!!remark.value.trim())}))
 watch(() => form.value.reviewMode, (mode) => { if (mode === 'single' && form.value.reviewers.length > 1) form.value.reviewers = form.value.reviewers.slice(0, 1) })
 watch(() => form.value.approvalMode, (mode) => { if (mode === 'single' && form.value.approvers.length > 1) form.value.approvers = form.value.approvers.slice(0, 1) })
 const own = (row: Application) => String(row.applicantId) === String(session.user?.userId)
@@ -127,6 +130,56 @@ async function approve(state: number) {
   if (!selected.value || !window.confirm(state === 1 ? '确认通过当前任务？' : '确认按所选目标驳回？')) return
   await action('/activiti/workflow/approval', 'POST', { bizModel: 'biz_application', bizId: selected.value.id, taskId: currentTaskId.value, state, remark: remark.value, ...(state === 0 && target.value ? { toTaskDefinitionKey: target.value } : {}) })
 }
+
+function toggleCheck(id: string | number, on: boolean) {
+  const key = String(id)
+  if (on) { if (!checkedIds.value.some(v => String(v) === key)) checkedIds.value = [...checkedIds.value, id] }
+  else checkedIds.value = checkedIds.value.filter(v => String(v) !== key)
+}
+function onToggleCheck(id: string | number, event: Event) {
+  toggleCheck(id, (event.target as HTMLInputElement).checked)
+}
+function toggleCheckAll(on: boolean) {
+  if (!on) { checkedIds.value = []; return }
+  checkedIds.value = rows.value.filter(row => row.status === 'in_review').map(row => row.id)
+}
+function onToggleCheckAll(event: Event) {
+  toggleCheckAll((event.target as HTMLInputElement).checked)
+}
+const checkedInReview = computed(() => rows.value.filter(row => checkedIds.value.some(id => String(id) === String(row.id)) && row.status === 'in_review'))
+async function batchAct(state: number) {
+  const targets = checkedInReview.value
+  if (!targets.length) { error.value = '请先勾选审批中的申请。'; return }
+  if (!window.confirm(state === 1 ? `确认批量通过选中的 ${targets.length} 条？部分失败其余仍会继续。` : `确认批量驳回选中的 ${targets.length} 条？部分失败其余仍会继续。`)) return
+  batchBusy.value = true; error.value = ''; notice.value = ''
+  try {
+    const items = []
+    for (const row of targets) {
+      let taskId: string | undefined
+      try {
+        const tasks = (await request<Participant>('/activiti/workflow/approval/tasks', { query: { bizModel: 'biz_application', bizId: row.id } })).rows || []
+        taskId = tasks.find(task => task.status === 'pending' && task.assignee === session.user?.userName)?.taskId
+      } catch (cause) {
+        if (!(cause instanceof ApiError && cause.code === 404)) { /* keep going; server may still accept single-assignee */ }
+      }
+      items.push({ bizModel: 'biz_application', bizId: row.id, taskId, state, remark: batchRemark.value })
+    }
+    const result = (await batchApproval(items)).data
+    const ok = result?.successCount ?? 0
+    const fail = result?.failCount ?? 0
+    const failed = (result?.details || []).filter(item => !item.success).map(item => `#${item.bizId}:${item.message || '失败'}`).slice(0, 5)
+    notice.value = `批量审批完成：成功 ${ok}，失败 ${fail}` + (failed.length ? `。失败示例：${failed.join('；')}` : '')
+    if (fail && !ok) error.value = notice.value
+    checkedIds.value = []
+    batchRemark.value = ''
+    window.dispatchEvent(new Event('twinkle:workbench-changed'))
+    await load()
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : '批量审批失败'
+  } finally {
+    batchBusy.value = false
+  }
+}
 async function invalidate() {
   if (selected.value && window.confirm('确认作废此流程？')) await action('/activiti/workflow/approval/invalid', 'POST', { bizModel: 'biz_application', bizId: selected.value.id, state: 0, remark: remark.value })
 }
@@ -152,7 +205,7 @@ onBeforeUnmount(() => {listController?.abort();progressController?.abort();linkC
 <template>
   <div class="page-workspace page-scroll"><PageHeader title="通用申请"/><WorkbenchReturn/><p v-if="route.query.todo" class="text-xs text-slate-500">工作台 · {{route.query.todo==='approve'?'我的待审批':'我的待修改'}} <button class="button-link" @click="scopedRouter.replace('/applications')">退出待办筛选</button></p>
   <p v-if="error" role="alert" class="mt-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{{ error }}</p><p v-if="notice" role="status" class="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{{ notice }}</p>
-  <section class="panel list-panel" :class="{ 'has-selection': selected }"><header class="list-toolbar"><button class="button" @click="create()"><Plus :size="16"/>新建申请</button><button class="icon-button" aria-label="刷新申请" :disabled="busy" @click="load"><RefreshCw :size="16" /></button></header><p v-if="busy" class="flex-1 p-10 text-center text-sm text-slate-400">正在处理…</p><div v-else-if="rows.length" class="table-viewport"><table class="data-table whitespace-nowrap"><thead class="bg-slate-50 text-xs text-slate-400"><tr><th class="px-5 py-4">标题</th><th class="px-5 py-4">状态</th><th class="px-5 py-4">审批人</th><th class="px-5 py-4">跳过初审</th><th class="px-5 py-4 text-right">操作</th></tr></thead><tbody class="divide-y divide-slate-100"><tr v-for="row in rows" :key="row.id"><td class="max-w-64 truncate px-5 py-4"><button class="font-medium text-indigo-600 hover:underline" @click="show(row)">{{ row.title }}</button></td><td class="px-5 py-4"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{{ statusLabels[row.status] || row.status }}</span></td><td class="px-5 py-4 text-slate-500">{{ modeLabels[row.reviewMode || 'single'] }}：{{ (row.reviewers || [row.reviewer]).join('、') }} → {{ modeLabels[row.approvalMode || 'single'] }}：{{ (row.approvers || [row.approver]).join('、') }}</td><td class="px-5 py-4 text-slate-400">{{ row.skipReview ? '是' : '否' }}</td><td class="px-5 py-4 text-right"><button class="button-secondary" @click="show(row)">查看流程</button><button v-if="own(row) && ['draft', 'returned'].includes(row.status)" class="icon-button icon-button-ghost button-accent ml-2" :aria-label="`编辑申请 ${row.id}`" @click="create(row)"><Pencil :size="16" /></button><button v-if="own(row) && ['draft', 'returned'].includes(row.status)" class="icon-button icon-button-ghost button-accent ml-2" :aria-label="`提交申请 ${row.id}`" @click="submit(row)"><Send :size="16" /></button><button v-if="own(row) && row.status === 'draft'" class="icon-button icon-button-ghost button-danger ml-2" :aria-label="`删除申请 ${row.id}`" @click="remove(row)"><Trash2 :size="16" /></button></td></tr></tbody></table></div><p v-else class="flex-1 p-12 text-center text-sm text-slate-400">还没有申请，创建一份草稿开始体验。</p><PaginationBar :page="page" :page-size="pageSize" :total="total" :busy="busy" :invalid="!!error" @change="paginate"/></section>
+  <section class="panel list-panel" :class="{ 'has-selection': selected }"><header class="list-toolbar flex flex-wrap items-center gap-3"><button class="button" @click="create()"><Plus :size="16"/>新建申请</button><button class="icon-button" aria-label="刷新申请" :disabled="busy||batchBusy" @click="load"><RefreshCw :size="16" /></button><template v-if="checkedInReview.length"><input v-model="batchRemark" class="field max-w-xs" maxlength="500" placeholder="批量审批备注（可选）" :disabled="batchBusy"/><button class="button" :disabled="batchBusy" @click="batchAct(1)"><Check :size="16"/>批量通过 ({{ checkedInReview.length }})</button><button class="button-secondary" :disabled="batchBusy" @click="batchAct(0)"><CornerUpLeft :size="16"/>批量驳回 ({{ checkedInReview.length }})</button></template></header><p v-if="busy||batchBusy" class="flex-1 p-10 text-center text-sm text-slate-400">正在处理…</p><div v-else-if="rows.length" class="table-viewport"><table class="data-table whitespace-nowrap"><thead class="bg-slate-50 text-xs text-slate-400"><tr><th class="w-10 px-3 py-4"><input type="checkbox" aria-label="全选审批中" :checked="checkedInReview.length>0 && checkedInReview.length===rows.filter(r=>r.status==='in_review').length" :disabled="batchBusy||!rows.some(r=>r.status==='in_review')" @change="onToggleCheckAll"/></th><th class="px-5 py-4">标题</th><th class="px-5 py-4">状态</th><th class="px-5 py-4">审批人</th><th class="px-5 py-4">跳过初审</th><th class="px-5 py-4 text-right">操作</th></tr></thead><tbody class="divide-y divide-slate-100"><tr v-for="row in rows" :key="row.id"><td class="px-3 py-4"><input v-if="row.status==='in_review'" type="checkbox" :aria-label="`选择申请 ${row.id}`" :checked="checkedIds.some(id=>String(id)===String(row.id))" :disabled="batchBusy" @change="onToggleCheck(row.id, $event)"/></td><td class="max-w-64 truncate px-5 py-4"><button class="font-medium text-indigo-600 hover:underline" @click="show(row)">{{ row.title }}</button></td><td class="px-5 py-4"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs">{{ statusLabels[row.status] || row.status }}</span></td><td class="px-5 py-4 text-slate-500">{{ modeLabels[row.reviewMode || 'single'] }}：{{ (row.reviewers || [row.reviewer]).join('、') }} → {{ modeLabels[row.approvalMode || 'single'] }}：{{ (row.approvers || [row.approver]).join('、') }}</td><td class="px-5 py-4 text-slate-400">{{ row.skipReview ? '是' : '否' }}</td><td class="px-5 py-4 text-right"><button class="button-secondary" @click="show(row)">查看流程</button><button v-if="own(row) && ['draft', 'returned'].includes(row.status)" class="icon-button icon-button-ghost button-accent ml-2" :aria-label="`编辑申请 ${row.id}`" @click="create(row)"><Pencil :size="16" /></button><button v-if="own(row) && ['draft', 'returned'].includes(row.status)" class="icon-button icon-button-ghost button-accent ml-2" :aria-label="`提交申请 ${row.id}`" @click="submit(row)"><Send :size="16" /></button><button v-if="own(row) && row.status === 'draft'" class="icon-button icon-button-ghost button-danger ml-2" :aria-label="`删除申请 ${row.id}`" @click="remove(row)"><Trash2 :size="16" /></button></td></tr></tbody></table></div><p v-else class="flex-1 p-12 text-center text-sm text-slate-400">还没有申请，创建一份草稿开始体验。</p><PaginationBar :page="page" :page-size="pageSize" :total="total" :busy="busy" :invalid="!!error" @change="paginate"/></section>
   <DrawerPanel v-if="selected" ref="details" title="申请详情" auto-open :busy="busy" :before-close="canCloseProgress" @close="closeProgress"><WorkbenchReturn/><section class="drawer-body"><header class="flex items-center justify-between gap-4"><div><p class="eyebrow">APPLICATION #{{ selected.id }}</p><h2 class="mt-2 text-xl font-semibold" tabindex="-1" data-panel-focus>{{ selected.title }}</h2></div><button class="icon-button icon-button-ghost" aria-label="关闭流程详情" @click="details?.requestClose()"><X :size="20" /></button></header><p class="mt-4 text-sm leading-7 whitespace-pre-wrap text-slate-500">{{ selected.content || '暂无说明' }}</p><p v-if="selected.status === 'draft'" class="mt-5 text-sm text-slate-400">草稿尚未发起流程。</p>
     <p v-if="progressBusy" class="mt-5 text-sm text-slate-400" role="status">正在加载审批进度…</p><WorkflowProgress v-else class="mt-5" :steps="displayProgress" :planned="selected.status==='draft'"/>
     <div v-if="canAct && selected.status === 'in_review'" class="mt-6 space-y-4 rounded-xl bg-slate-50 p-5"><h3 class="text-sm font-semibold">办理当前任务</h3><label class="block text-sm">审批备注<textarea v-model="remark" class="field mt-2" rows="2" maxlength="1000" /></label><label class="block text-sm">驳回目标<select v-model="target" class="field mt-2"><option value="">上一办理节点（默认）</option><option v-for="key in targets" :key="key" :value="key">{{ targetName(key) }}</option></select></label><div class="flex flex-wrap gap-3"><button class="button" :disabled="busy" @click="approve(1)"><Check :size="16" />通过</button><button class="button-secondary" :disabled="busy || !targets.length" @click="approve(0)"><CornerUpLeft :size="16" />驳回</button></div></div>
