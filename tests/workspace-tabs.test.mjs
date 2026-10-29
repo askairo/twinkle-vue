@@ -71,9 +71,13 @@ test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active ra
   assert.match(vue, /twinkle\.sidebar\.opened/)
   assert.match(vue, /data-sidebar-collapsed/)
   assert.match(vue, /sidebar-flyout/)
+  assert.match(vue, /Teleport to="body"/)
+  assert.match(vue, /position: fixed/)
   assert.match(vue, /PanelLeftClose/)
   assert.match(vue, /sidebarOpened/)
   assert.match(vue, /toggleNav/)
   assert.match(vue, /groupActive/)
   assert.doesNotMatch(vue, /el-menu/)
+  // Flyout must not live inside the scrolling nav (overflow clip).
+  assert.doesNotMatch(vue, /<nav[^>]*>[\s\S]*sidebar-flyout[\s\S]*<\/nav>/)
 })

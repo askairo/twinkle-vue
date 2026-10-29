@@ -18,7 +18,9 @@ const session = useSession(), route = useRoute(), router = useRouter()
 const open = ref(false)
 /** Desktop sidebar expanded (ERP-like sidebar.opened). Collapse = !sidebarOpened. */
 const sidebarOpened = ref(readSidebarOpened())
-const flyout = ref<string | null>(null)
+/** Collapsed-rail flyout (teleported to body to escape nav overflow clip). */
+const flyout = ref<{ title: string; x: number; y: number } | null>(null)
+const flyoutHost = ref<HTMLElement | null>(null)
 const personal = ref<InstanceType<typeof PersonalCenter>>()
 const { tabs, notice, active: activeTab } = workspace
 const icons = { home: LayoutDashboard, users: Users, shield: ShieldCheck, building: Building2, book: BookOpen, workflow: Workflow, tree: ListTree, settings: SlidersHorizontal, briefcase: Briefcase, file: Paperclip }
@@ -65,6 +67,12 @@ const nav = computed((): NavItem[] => {
 })
 /** Desktop rail mode flag (CSS gates actual rail under lg). */
 const collapsed = computed(() => !sidebarOpened.value)
+const flyoutGroup = computed((): NavGroup | null => {
+  const open = flyout.value
+  if (!open) return null
+  const item = nav.value.find(entry => entry.kind === 'group' && entry.title === open.title)
+  return item && item.kind === 'group' ? item : null
+})
 const expanded = ref<Record<string, boolean>>({})
 watch(nav, items => {
   const next = { ...expanded.value }
@@ -99,9 +107,21 @@ function menuTarget(path: string) { return tabs.value.find(tab => tab.key === pa
 function isActiveLeaf(path: string) { return menuKey(route.path) === path }
 function groupActive(item: NavGroup) { return item.children.some(child => isActiveLeaf(child.path)) }
 function isDesktop() { return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches }
-function toggleGroup(title: string) {
+function toggleGroup(title: string, event?: MouseEvent) {
   if (collapsed.value && isDesktop()) {
-    flyout.value = flyout.value === title ? null : title
+    if (flyout.value?.title === title) {
+      flyout.value = null
+      return
+    }
+    const el = event?.currentTarget instanceof HTMLElement
+      ? event.currentTarget
+      : document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(title)}"] > .sidebar-link`)
+    const box = el instanceof HTMLElement ? el.getBoundingClientRect() : null
+    const pad = 8
+    const width = 200
+    const x = Math.min((box?.right ?? 72) + pad, Math.max(pad, window.innerWidth - width - pad))
+    const y = Math.min(Math.max(pad, box?.top ?? pad), Math.max(pad, window.innerHeight - 240))
+    flyout.value = { title, x, y }
     return
   }
   expanded.value = { ...expanded.value, [title]: !expanded.value[title] }
@@ -119,7 +139,8 @@ function onDocPointerDown(event: PointerEvent) {
   if (!flyout.value) return
   const el = event.target
   if (!(el instanceof Node)) return
-  const group = document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(flyout.value)}"]`)
+  if (flyoutHost.value?.contains(el)) return
+  const group = document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(flyout.value.title)}"]`)
   if (group && group.contains(el)) return
   flyout.value = null
 }
@@ -173,11 +194,11 @@ onBeforeUnmount(() => {
        type="button"
        class="sidebar-link flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition"
        :class="groupActive(item) ? 'text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'"
-       :aria-expanded="(collapsed && isDesktop()) ? flyout === item.title : !!expanded[item.title]"
+       :aria-expanded="(collapsed && isDesktop()) ? flyout?.title === item.title : !!expanded[item.title]"
        :aria-haspopup="collapsed ? 'menu' : undefined"
        :title="item.title"
        :aria-label="item.title"
-       @click="toggleGroup(item.title)"
+       @click="toggleGroup(item.title, $event)"
       >
        <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
        <span class="sidebar-label flex-1 truncate">{{ item.title }}</span>
@@ -196,18 +217,6 @@ onBeforeUnmount(() => {
         <component :is="child.icon" :size="16" class="sidebar-icon shrink-0"/>
         <span class="sidebar-label truncate">{{ child.title }}</span>
        </RouterLink>
-      </div>
-      <div v-if="collapsed && flyout === item.title" role="menu" :aria-label="item.title" class="sidebar-flyout">
-       <p class="sidebar-flyout-title">{{ item.title }}</p>
-       <RouterLink
-        v-for="child in item.children"
-        :key="child.path"
-        role="menuitem"
-        :to="menuTarget(child.path)"
-        :class="isActiveLeaf(child.path) ? 'is-active' : ''"
-        class="sidebar-flyout-item"
-        @click="closeMobile"
-       >{{ child.title }}</RouterLink>
       </div>
      </div>
     </template>
@@ -249,6 +258,27 @@ onBeforeUnmount(() => {
     </KeepAlive>
    </RouterView>
   </main>
+  <Teleport to="body">
+   <div
+    v-if="collapsed && flyout && flyoutGroup"
+    ref="flyoutHost"
+    role="menu"
+    :aria-label="flyoutGroup.title"
+    class="sidebar-flyout"
+    :style="{ left: flyout.x + 'px', top: flyout.y + 'px' }"
+   >
+    <p class="sidebar-flyout-title">{{ flyoutGroup.title }}</p>
+    <RouterLink
+     v-for="child in flyoutGroup.children"
+     :key="child.path"
+     role="menuitem"
+     :to="menuTarget(child.path)"
+     :class="isActiveLeaf(child.path) ? 'is-active' : ''"
+     class="sidebar-flyout-item"
+     @click="closeMobile"
+    >{{ child.title }}</RouterLink>
+   </div>
+  </Teleport>
   <PersonalCenter ref="personal" @logout="logout"/>
  </div>
 </template>
@@ -259,7 +289,7 @@ onBeforeUnmount(() => {
 .workspace-content { width: 100%; max-width:none; height: calc(100dvh - var(--workspace-header)); margin: 0; padding: var(--workspace-padding); overflow: hidden; }
 .workspace-sidebar { width: var(--workspace-sidebar); padding: 28px 20px; }
 .sidebar-flyout {
-  position: absolute; left: calc(100% + 8px); top: 0; z-index: 90;
+  position: fixed; z-index: 90;
   min-width: 176px; max-width: 240px; padding: 6px;
   border: 1px solid var(--line); border-radius: var(--panel-radius);
   background: var(--surface); box-shadow: var(--floating-shadow);
