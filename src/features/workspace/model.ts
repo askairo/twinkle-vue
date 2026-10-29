@@ -101,3 +101,15 @@ export function fifoVictim(keys: readonly string[], incoming: string) {
 export function recentFallback(keys: readonly string[], history: readonly string[], closing: string) {
   return [...history].reverse().find(key => key !== closing && keys.includes(key)) || '/'
 }
+
+/** Keys to close relative to a pivot tab. Home `/` is never closable (pinned). */
+export function closeTargets(keys: readonly string[], pivot: string, mode: 'current' | 'left' | 'right' | 'others' | 'all'): string[] {
+  const index = keys.indexOf(pivot)
+  if (mode !== 'all' && index < 0) return []
+  const closable = (key: string) => key !== '/'
+  if (mode === 'current') return closable(pivot) ? [pivot] : []
+  if (mode === 'left') return keys.slice(0, index).filter(closable)
+  if (mode === 'right') return keys.slice(index + 1).filter(closable)
+  if (mode === 'others') return keys.filter(key => key !== pivot && closable(key))
+  return keys.filter(closable)
+}

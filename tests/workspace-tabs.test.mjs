@@ -5,7 +5,7 @@ import ts from 'typescript'
 const folder=new URL('../.twinkle/workspace-unit/',import.meta.url);await fs.mkdir(folder,{recursive:true})
 const source=await fs.readFile(new URL('../src/features/workspace/model.ts',import.meta.url),'utf8')
 await fs.writeFile(new URL('model.mjs',folder),ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText)
-const {MAX_WORKSPACE_TABS,menuKey,restoreMenuKeys,recentFallback,workspaceMenus,workspaceLeaves,fifoVictim,isMenuGroup}=await import(new URL('model.mjs',folder).href)
+const {MAX_WORKSPACE_TABS,menuKey,restoreMenuKeys,recentFallback,workspaceMenus,workspaceLeaves,fifoVictim,isMenuGroup,closeTargets}=await import(new URL('model.mjs',folder).href)
 const allowed=workspaceLeaves().map(menu=>menu.path)
 test('retired generation route and cached menu cannot restore a runtime entry',async()=>{
  assert.equal(menuKey('/generator'),'unavailable')
@@ -37,3 +37,29 @@ test('FIFO restore truncates oldest ordinary metadata while keeping home and rel
  const restored=restoreMenuKeys(allowed,allowed,'/');assert.deepEqual(restored,['/',...allowed.filter(key=>key!=='/').slice(-7)])
 })
 test('closing current chooses most recently used surviving page, otherwise home',()=>{assert.equal(recentFallback(['/','/files','/workflow'],['/files','/','/workflow'],'/workflow'),'/');assert.equal(recentFallback(['/','/files'],['/workflow','/files'],'/files'),'/')})
+
+test('closeTargets is relative to pivot and never closes pinned home',()=>{
+ const keys=['/','/biz-examples','/definitions','/memos','/files']
+ assert.deepEqual(closeTargets(keys,'/definitions','current'),['/definitions'])
+ assert.deepEqual(closeTargets(keys,'/','current'),[])
+ assert.deepEqual(closeTargets(keys,'/definitions','left'),['/biz-examples'])
+ assert.deepEqual(closeTargets(keys,'/definitions','right'),['/memos','/files'])
+ assert.deepEqual(closeTargets(keys,'/definitions','others'),['/biz-examples','/memos','/files'])
+ assert.deepEqual(closeTargets(keys,'/files','all'),['/biz-examples','/definitions','/memos','/files'])
+ assert.deepEqual(closeTargets(keys,'/biz-examples','left'),[])
+ assert.deepEqual(closeTargets(keys,'missing','right'),[])
+})
+
+test('WorkspaceTabs exposes relative context-menu closes and still routes through authorize',async()=>{
+ const vue=await fs.readFile(new URL('../src/features/workspace/WorkspaceTabs.vue',import.meta.url),'utf8')
+ assert.match(vue,/关闭当前/)
+ assert.match(vue,/关闭左侧/)
+ assert.match(vue,/关闭右侧/)
+ assert.match(vue,/关闭其他/)
+ assert.match(vue,/关闭全部/)
+ assert.match(vue,/openContext/)
+ assert.match(vue,/closeTargets/)
+ assert.match(vue,/workspace\.authorize/)
+ assert.match(vue,/Teleport/)
+ assert.doesNotMatch(vue,/@contextmenu="contextMenu/)
+})
