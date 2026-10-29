@@ -10,5 +10,5 @@ watch(()=>route.path,async()=>{await nextTick();panel.value?.focusHeading()})
 defineExpose({close:()=>panel.value?.close()})
 </script>
 <template>
-  <DrawerPanel ref="panel" class="supplier-drawer" :title="String(route.meta.title || '供应商工作窗口')" auto-open :close-on-request="false" @request-close="requestClose"><WorkbenchReturn/><slot/></DrawerPanel>
+  <DrawerPanel ref="panel" class="supplier-drawer" :title="String(route.meta.title || '业务单据工作窗口')" auto-open :close-on-request="false" @request-close="requestClose"><WorkbenchReturn/><slot/></DrawerPanel>
 </template>

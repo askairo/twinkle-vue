@@ -7,7 +7,7 @@ import { plannedProgress } from '../workflow/progress'
 const props=defineProps<{ progress: SupplierStep[]; draft: boolean; recordCount: number }>()
 defineEmits<{ records: [] }>()
 // Fixed supplier template only; these are planned nodes, never fabricated engine results.
-const plan=plannedProgress([{key:TASK_APPLY_NODE,name:'填写供应商资料'},{key:'task_supplier_review',name:'资料审核'},{key:'task_supplier_approve',name:'准入复核'}])
+const plan=plannedProgress([{key:TASK_APPLY_NODE,name:'填写业务资料'},{key:'task_supplier_review',name:'资料审核'},{key:'task_supplier_approve',name:'审批复核'}])
 const steps=computed(()=>props.draft ? plan : props.progress)
 </script>
 <template>

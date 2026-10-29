@@ -46,7 +46,7 @@ onBeforeUnmount(()=>{disposed=true;controller?.abort();linkController?.abort();i
     <div class="table-viewport"><table class="data-table" :inert="busy||!!error"><thead><tr><th>报表</th><th>任务编号</th><th>状态</th><th>文件</th><th>创建时间</th><th>耗时</th><th>操作</th></tr></thead><tbody><tr v-for="row in rows" :key="row.id" :data-report-id="row.id"><td>{{ row.reportName }}</td><td class="whitespace-nowrap">{{ row.reportNum }}</td><td><span>{{ labels[row.status]||`历史状态：${row.status||'未知'}` }}</span><p v-if="row.status==='FAIL'" class="text-xs text-rose-700">{{ row.failureMessage||'导出失败，请重新发起。' }}</p></td><td class="max-w-64 truncate" :title="row.fileName">{{ row.fileName||'—' }}</td><td class="whitespace-nowrap">{{ row.createTime||'—' }}</td><td>{{ row.tc==null?'—':`${(Number(row.tc)/1000).toFixed(1)}s` }}</td><td><button v-if="row.status==='SUCCESS'" class="button-secondary" :disabled="!!linkBusy" @click="generateLink(row)"><Download :size="14"/>{{ linkBusy===row.id?'正在授权…':'生成下载链接' }}</button><span v-else class="text-xs text-slate-500">{{ row.status==='FAIL'?'请重新发起导出':'暂无下载文件' }}</span></td></tr></tbody></table><p v-if="busy" role="status" class="p-8 text-center text-slate-500">正在加载导出任务…</p><p v-else-if="!error&&!rows.length" class="p-8 text-center text-slate-500">暂无符合条件的本人导出任务。</p></div>
     <PaginationBar :page="page" :page-size="size" :total="total" :busy="busy" :invalid="!!error" @change="paginate"/>
    </section>
-   <p class="text-xs text-slate-500">供应商导出使用提交时已应用筛选，最多10万条，不限于当前页；后台按执行时可见数据读取，不是数据库时间点快照。</p>
+   <p class="text-xs text-slate-500">业务功能示例导出使用提交时已应用筛选，最多10万条，不限于当前页；后台按执行时可见数据读取，不是数据库时间点快照。</p>
   </template>
  </div>
 </template>

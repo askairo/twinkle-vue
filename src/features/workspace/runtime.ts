@@ -1,12 +1,12 @@
 import { computed, markRaw, ref } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
-import { fifoVictim, menuKey, recentFallback, restoreMenuKeys, workspaceMenus } from './model'
+import { fifoVictim, menuKey, recentFallback, restoreMenuKeys, workspaceLeaves } from './model'
 export interface PageState {dirty?:boolean; busy?:boolean; logoutSensitive?:boolean}
 export interface WorkspaceTab {key:string; title:string; fullPath:string; route?:RouteLocationNormalizedLoaded; version:number}
 const tabs=ref<WorkspaceTab[]>([]),activeKey=ref('/'),notice=ref(''),revision=ref(0),epoch=ref(0)
 const states=new Map<string,Map<symbol,()=>PageState>>(),approved=new Set<string>()
 let scope='',history:string[]=[],storageKey=''
-function newTab(key:string):WorkspaceTab{return {key,title:workspaceMenus.find(menu=>menu.path===key)?.title||'尚未接入',fullPath:key==='unavailable'?'/':key,version:0}}
+function newTab(key:string):WorkspaceTab{return {key,title:workspaceLeaves().find(menu=>menu.path===key)?.title||'尚未接入',fullPath:key==='unavailable'?'/':key,version:0}}
 function persist(){if(!storageKey)return;try{sessionStorage.setItem(storageKey,JSON.stringify(tabs.value.map(tab=>tab.key).filter(key=>key!=='unavailable')))}catch{/* Memory workspace remains usable. */}}
 function reset(){epoch.value++;if(storageKey)try{sessionStorage.removeItem(storageKey)}catch{};tabs.value=[];activeKey.value='/';states.clear();approved.clear();history=[];scope='';storageKey='';notice.value='';revision.value++}
 function ensure(userId:string|number,allowed:string[],currentPath:string){
