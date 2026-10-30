@@ -1,6 +1,6 @@
 # Twinkle Vue — Agent 开发规范
 
-Vue 3 + TypeScript + Vite + Tailwind CSS。品牌：**Twinkle**。交付物禁止出现公司名、私有端点、真实业务记录或凭证。复用第三方代码时保留许可证声明。本文优先于其他前端 Agent 文件；与后端规范冲突时，后端契约以后端 `AGENTS.md` / `docs/business-module.md` 为准，前端交互以本文与 `docs/ui-system.md`、`docs/workspace-tabs.md` 为准。
+Vue 3 + TypeScript + Vite + Tailwind CSS。品牌：**Twinkle**。前端不以历史第三方管理后台 Vue 壳为骨架；布局、菜单与品牌均为 Twinkle 自有实现。交付物禁止出现公司名、私有端点、真实业务记录或凭证。复用第三方代码时保留许可证声明。本文优先于其他前端 Agent 文件；与后端规范冲突时，后端契约以后端 `AGENTS.md` / `docs/business-module.md` 为准，前端交互以本文与 `docs/ui-system.md`、`docs/workspace-tabs.md` 为准。
 
 **不恢复业务代码生成器。** 普通列表+抽屉模块由 AI/开发者按本文与后端最小 CRUD 形状直接实现，不依赖 Velocity、生成 API、配置 UI 或前端目录大搬家。
 
