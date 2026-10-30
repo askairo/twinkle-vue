@@ -14,10 +14,15 @@ watch(active,(value,previous)=>{if(previous&&!value&&container.value)scrolls=Arr
 function restoreScroll(){for(const item of scrolls)if(item.element.isConnected){item.element.scrollTop=item.top;item.element.scrollLeft=item.left}}
 onActivated(()=>{restoreScroll();void nextTick(restoreScroll)})
 const frozen={} as RouteLocationNormalizedLoaded
-for(const key of Object.keys(router.currentRoute.value))Object.defineProperty(frozen,key,{enumerable:true,get:()=>props.tab.route?.[key as keyof RouteLocationNormalizedLoaded]})
+for(const key of Object.keys(router.currentRoute.value))Object.defineProperty(frozen,key,{enumerable:true,get:()=>{
+ const route=props.tab.route
+ if(!route)return key==='matched'?[]:router.currentRoute.value[key as keyof RouteLocationNormalizedLoaded]
+ return route[key as keyof RouteLocationNormalizedLoaded]
+}})
 provide(routeLocationKey,shallowReactive(frozen))
-provide(routerViewLocationKey,computed(()=>props.tab.route!))
-provide(matchedRouteKey,computed(()=>props.tab.route?.matched[1]))
+// Fall back during teardown if tab.route was cleared before host unmount (outlet gate).
+provide(routerViewLocationKey,computed(()=>props.tab.route || router.currentRoute.value))
+provide(matchedRouteKey,computed(()=>props.tab.route?.matched?.[1] ?? router.currentRoute.value.matched[1]))
 provide(workspacePageKey,{key:props.tab.key,active,portal,drawers,navigate(to,replace){
  if(!validOwner())return Promise.resolve()
  if(active.value)return replace?router.replace(to):router.push(to)

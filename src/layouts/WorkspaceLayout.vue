@@ -9,6 +9,7 @@ import UserAvatar from '../components/UserAvatar.vue'
 import TodoReminder from '../components/TodoReminder.vue'
 import WorkspacePage from '../features/workspace/WorkspacePage.vue'
 import WorkspaceTabs from '../features/workspace/WorkspaceTabs.vue'
+import WorkspaceOutletFallback from '../features/workspace/WorkspaceOutletFallback.vue'
 import { hasBizExampleMenu, isMenuGroup, MAX_WORKSPACE_TABS, menuKey, workspaceMenus, type WorkspaceMenuLeaf } from '../features/workspace/model'
 import { workspace, type WorkspaceTab } from '../features/workspace/runtime'
 
@@ -302,6 +303,12 @@ onBeforeUnmount(() => {
     <KeepAlive :include="included" :max="MAX_WORKSPACE_TABS">
      <component :is="hostFor(activeTab)" v-if="Component && activeTab?.route" :key="hostName(activeTab)" :tab="activeTab" :view="Component"/>
     </KeepAlive>
+    <WorkspaceOutletFallback
+     v-if="activeTab && !(Component && activeTab.route)"
+     :key="'outlet-fallback-' + activeTab.key + '-' + activeTab.version"
+     :title="activeTab.title"
+     :full-path="activeTab.fullPath"
+    />
    </RouterView>
   </main>
   <Teleport to="body">
