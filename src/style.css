@@ -33,10 +33,17 @@ html.theme-applying *, html.theme-applying *::before, html.theme-applying *::aft
 button, a, input, select { -webkit-tap-highlight-color:transparent; }
 button { cursor:pointer; } button:disabled { cursor:not-allowed; }
 :focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
-.theme-trigger { color:var(--ink-secondary); border:1px solid var(--line); background:var(--surface); }
-.theme-trigger:hover { background:var(--surface-hover); }
+/* theme-trigger is a hook class; skin comes from .icon-button.icon-button-ghost(.icon-button-chrome) */
 .brand-panel { color:var(--ink); background:var(--sidebar-bg); border-right:1px solid var(--line); }
 .brand-glow { background:color-mix(in srgb,var(--ink) 5%,transparent); }
+/* Login brand art panel: dark canvas allowed; copy uses shell tokens, not indigo marketing */
+.login-brand-panel { color:#f5f5f5; background:#0f0f0f; border-right:1px solid #2a2a2a; }
+.login-brand-glow { background:color-mix(in srgb,#ffffff 6%,transparent); }
+.login-brand-mark { color:var(--ink-muted); }
+.login-brand-panel .login-brand-mark { color:#c4c4c4; }
+.login-brand-eyebrow { color:#a1a1a1; letter-spacing:.3em; }
+.login-brand-copy { color:#a1a1a1; }
+.login-brand-meta { color:#707070; }
 .workspace-shell>aside { background:var(--sidebar-bg); border-color:var(--line); }
 .workspace-shell>aside>a>span { background:var(--primary); color:var(--primary-ink); }
 .workspace-shell>aside nav a { border-radius:var(--control-radius); }

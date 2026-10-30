@@ -81,10 +81,16 @@ test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active ra
   // Flyout must not live inside the scrolling nav (overflow clip).
   assert.doesNotMatch(vue, /<nav[^>]*>[\s\S]*sidebar-flyout[\s\S]*<\/nav>/)
   // UX2: Codex ghost toggle, hover flyout, no WORKSPACE eyebrow
-  assert.match(vue, /icon-button-ghost workspace-navigation-toggle/)
-  assert.match(vue, /width: 28px/)
+  assert.match(vue, /icon-button-ghost icon-button-chrome workspace-navigation-toggle/)
   assert.match(vue, /FLYOUT_HIDE_MS = 250/)
   assert.match(vue, /onGroupPointerEnter/)
   assert.match(vue, /onFlyoutPointerEnter/)
   assert.doesNotMatch(vue, />WORKSPACE</)
+  // chrome-quiet: shared chrome ghost (~28 hit), no Scaffold marketing footer
+  assert.match(css, /\.icon-button\.icon-button-chrome/)
+  assert.match(css, /width:28px/)
+  assert.match(css, /\.sidebar-version/)
+  assert.doesNotMatch(vue, /为下一次创造做好准备/)
+  assert.doesNotMatch(vue, /Twinkle Scaffold/)
+  assert.match(vue, /sidebar-version eyebrow/)
 })

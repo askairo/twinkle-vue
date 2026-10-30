@@ -269,15 +269,12 @@ onBeforeUnmount(() => {
      </div>
     </template>
    </nav>
-   <div class="sidebar-footer mt-auto shrink-0 rounded-xl bg-slate-50 p-4">
-    <p class="text-xs font-semibold text-slate-700">为下一次创造做好准备</p>
-    <p class="mt-2 text-xs leading-5 text-slate-400">可靠基座，轻盈体验。<br/>Twinkle Scaffold · 0.1</p>
-   </div>
+   <p class="sidebar-footer sidebar-version eyebrow">v0.1</p>
   </aside>
   <header class="workspace-topbar">
    <button
     type="button"
-    class="icon-button icon-button-ghost workspace-navigation-toggle"
+    class="icon-button icon-button-ghost icon-button-chrome workspace-navigation-toggle"
     :aria-label="collapsed ? '展开侧栏' : (open ? '关闭导航' : '收起侧栏')"
     :aria-expanded="sidebarOpened || open"
     :title="collapsed ? '展开侧栏' : '收起侧栏'"
@@ -336,16 +333,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .workspace-shell { height: 100dvh; min-height: 0; }
 .workspace-topbar { position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; height: var(--workspace-header); padding-inline: 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
-/* Codex-like ghost panel toggle: no stroke box, ~28 hit, ~18 icon */
-.workspace-navigation-toggle {
-  width: 28px; height: 28px; min-height: 28px;
-  border-color: transparent; background: transparent; color: var(--ink-muted);
-  border-radius: var(--control-radius);
-}
-.workspace-navigation-toggle:hover:not(:disabled) {
-  background: var(--surface-hover); color: var(--ink);
-}
-.workspace-navigation-toggle :deep(svg) { width: 18px; height: 18px; }
+/* chrome sizing/skin: shared .icon-button-ghost + .icon-button-chrome */
 .workspace-account { display: flex; align-items: center; flex-shrink: 0; gap: 6px; }
 .workspace-content { width: 100%; max-width:none; height: calc(100dvh - var(--workspace-header)); margin: 0; padding: var(--workspace-padding); overflow: hidden; }
 .workspace-sidebar { width: var(--workspace-sidebar); padding: 28px 20px; }
