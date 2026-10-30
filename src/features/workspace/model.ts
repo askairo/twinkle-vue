@@ -61,11 +61,12 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
     ],
   },
   {
-    title: '配置中心',
+    title: '运维',
     icon: 'settings',
     children: [
       { path: '/system/dict', title: '字典管理', permission: 'system:dict:list', icon: 'book' },
       { path: '/system/config', title: '系统配置', permission: 'system:config:list', icon: 'settings' },
+      { path: '/system/job', title: '定时任务', permission: 'monitor:job:list', icon: 'briefcase' },
     ],
   },
 ]
@@ -86,6 +87,7 @@ export function menuKey(path: string) {
     menu.path === path
     || (menu.path === '/biz-examples' && path.startsWith('/biz-examples/'))
     || (menu.path === '/system/dict' && (path === '/system/dict' || path.startsWith('/system/dict/')))
+    || (menu.path === '/system/job' && (path === '/system/job' || path.startsWith('/system/job/')))
   )?.path || 'unavailable'
 }
 /** Restore only static authorized menu keys: no URLs, business IDs, queries or form data. */
