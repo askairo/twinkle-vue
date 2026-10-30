@@ -3,7 +3,7 @@
   --control-height:32px; --control-radius:6px; --control-font-size:13px;
   --control-icon-size:14px; --control-padding-x:11px; --control-padding-y:5px; --control-gap:6px;
   --icon-control-size:var(--control-height); --small-icon-control-size:20px;
-  --drawer-duration-ms:200; --profile-drawer-width:560px; --panel-heading-size:18px; --drawer-width:1440px; --panel-radius:6px; --workspace-gap:8px; --workspace-padding:12px;
+  --drawer-duration-ms:200; --profile-drawer-width:560px; --panel-heading-size:18px; --drawer-width:900px; --panel-radius:6px; --workspace-gap:8px; --workspace-padding:12px;
   --workspace-sidebar:208px; --workspace-sidebar-collapsed:64px; --workspace-header:48px;
   --table-row-height:36px; --table-cell-padding-y:7px; --table-cell-padding-x:10px;
 }
@@ -131,6 +131,34 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--primary); }
 .workflow-progress-item[data-state="current"] .workflow-progress-name,.workflow-progress-item[data-state="done"] .workflow-progress-name { font-weight:600; }
 .workflow-progress-item[data-state="skipped"] .workflow-progress-dot { border-style:dashed; }
 .workflow-plan-note,.workflow-progress-empty { margin:0 0 7px; color:var(--ink-muted); font-size:11px; line-height:16px; }
+
+/* Shared detail drawer: focused width (see --drawer-width), label-row fields, empty collapse, CTA footer. */
+.detail-main { min-width:0; padding:0 18px 18px; }
+.detail-section { margin-top:14px; min-width:0; }
+.detail-section-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; font-size:13px; font-weight:600; }
+.detail-section-title::before { content:''; display:block; width:3px; height:13px; background:var(--accent-ink); border-radius:1px; flex-shrink:0; }
+.detail-section-title > span:first-child { flex:1; min-width:0; }
+.detail-field-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 20px; margin:0; }
+.detail-field-grid > div { display:grid; grid-template-columns:88px minmax(0,1fr); gap:6px 10px; align-items:start; min-width:0; }
+.detail-field-grid dt { margin:0; padding-top:2px; color:var(--ink-muted); font-size:12px; line-height:18px; }
+.detail-field-grid dd { margin:0; font-size:12px; line-height:18px; color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap; }
+.detail-field-grid .is-wide { grid-column:1/-1; grid-template-columns:88px minmax(0,1fr); }
+.detail-empty { margin:0; padding:4px 0; color:var(--ink-muted); font-size:12px; line-height:18px; }
+.detail-approval-sheet { margin-top:14px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--panel-radius); background:var(--surface-muted); }
+.detail-approval-sheet > h2 { margin:0 0 10px; font-size:13px; font-weight:600; }
+.detail-approval-sheet fieldset { min-width:0; border:0; padding:0; margin:0; }
+.detail-approval-sheet label { font-size:12px; }
+.detail-approval-sheet textarea { margin-top:7px; resize:vertical; }
+.panel-footer-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; margin-left:auto; }
+.panel-footer-actions .button-danger.button-link,.panel-footer-actions .button-link.button-danger { margin-right:auto; }
+@media(max-width:800px) {
+  .detail-main { padding-left:12px; padding-right:12px; }
+  .detail-field-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .detail-field-grid { grid-template-columns:minmax(0,1fr); }
+  .detail-field-grid > div,.detail-field-grid .is-wide { grid-template-columns:72px minmax(0,1fr); }
+}
 
 .account-trigger { display:inline-flex; align-items:center; justify-content:center; padding:0; width:var(--control-height); height:var(--control-height); border-radius:50%; }
 .user-avatar { display:inline-flex; align-items:center; justify-content:center; width:var(--control-height); height:var(--control-height); flex-shrink:0; overflow:hidden; border:1px solid var(--line); border-radius:50%; color:var(--accent-ink); background:var(--accent-bg); }

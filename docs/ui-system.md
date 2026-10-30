@@ -28,7 +28,7 @@
 
 ## 共享右侧抽屉
 
-所有业务资料新增/编辑窗口用`DrawerPanel`，不再新建居中编辑dialog。工作区内提供标签所属的局部遮罩/非模态dialog，内容inert而顶部标签可操作，切换保留输入；Escape与关闭焦点恢复保留。独立使用时回退原生模态。桌面右滑、手机占满工作区宽度，不遮住顶部标签栏。标题/内容/操作采用`.dialog-header`、`.drawer-form`、`.drawer-body`、`.dialog-footer.drawer-footer`，头尾固定、仅中间滚动。
+所有业务资料新增/编辑窗口用`DrawerPanel`，不再新建居中编辑dialog。工作区内提供标签所属的局部遮罩/非模态dialog，内容inert而顶部标签可操作，切换保留输入；Escape与关闭焦点恢复保留。独立使用时回退原生模态。桌面右滑、默认`--drawer-width:900px`（聚焦抽屉约840–960，禁止近全宽1440）；手机占满工作区宽度，不遮住顶部标签栏。详情单据用共享`.detail-field-grid` / `.detail-approval-sheet` / `.detail-empty`，业务页只换结构与类名，不保留右侧流程 aside。标题/内容/操作采用`.dialog-header`、`.drawer-form`、`.drawer-body`、`.dialog-footer.drawer-footer`，头尾固定、仅中间滚动。
 
 - 打开从右向左滑入；局部遮罩或原生模态外部点击、Escape和X发起同一关闭流程，允许后才向右滑出。`busy`/`before-close`保护仍有效，点击内部不误关；减少动画时跳过动效。FIFO/401/卸载即时清理，不等待关闭动画。
 - 表单式调用：组件ref的`showModal()`打开；成功后`await close()`，待动画结束再公告成功/更新背景，即使保存状态尚未退出也允许程序关闭。
