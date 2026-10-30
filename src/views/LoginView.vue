@@ -42,15 +42,15 @@ onMounted(captcha)
 
 <template>
   <main class="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-    <section class="login-brand-panel relative hidden overflow-hidden p-14 lg:flex lg:flex-col lg:justify-between">
-      <div class="login-brand-glow pointer-events-none absolute -left-32 top-32 h-96 w-96 rounded-full blur-3xl" />
-      <a href="/" class="relative flex w-fit items-center gap-3 text-xl font-semibold tracking-tight"><Sparkles class="login-brand-mark" :size="30" /> Twinkle</a>
-      <div class="relative max-w-lg"><p class="login-brand-eyebrow mb-6 text-xs">BUILD SOMETHING BRIGHT.</p><h1 class="text-6xl leading-[1.15] font-semibold tracking-tight">让好的想法，<br />有一个好的起点。</h1><p class="login-brand-copy mt-7 max-w-md text-base leading-8">从可靠的基础开始。将身份、权限、流程和日常协作，收进一个清晰的工作空间。</p></div>
-      <div class="login-brand-meta relative flex items-center gap-2 text-xs"><ShieldCheck :size="16" /> 自有数据 · 清晰权限 · 可扩展架构</div>
+    <section class="brand-panel theme-dark relative hidden overflow-hidden p-14 lg:flex lg:flex-col lg:justify-between" data-theme="dark">
+      <div class="brand-glow pointer-events-none absolute -left-32 top-32 h-96 w-96 rounded-full blur-3xl" />
+      <a href="/" class="relative flex w-fit items-center gap-3 text-xl font-semibold tracking-tight"><Sparkles class="text-slate-400" :size="30" /> Twinkle</a>
+      <div class="relative max-w-lg"><p class="eyebrow mb-6">BUILD SOMETHING BRIGHT.</p><h1 class="text-6xl leading-[1.15] font-semibold tracking-tight">让好的想法，<br />有一个好的起点。</h1><p class="mt-7 max-w-md text-base leading-8 text-slate-500">从可靠的基础开始。将身份、权限、流程和日常协作，收进一个清晰的工作空间。</p></div>
+      <div class="relative flex items-center gap-2 text-xs text-slate-500"><ShieldCheck :size="16" /> 自有数据 · 清晰权限 · 可扩展架构</div>
     </section>
     <section class="relative flex items-center justify-center p-6 sm:p-12">
       <div class="absolute right-5 top-5 sm:right-10 sm:top-8"><ThemeButton /></div>
-      <div class="w-full max-w-sm"><div class="mb-12 flex items-center gap-2 font-semibold lg:hidden"><Sparkles class="login-brand-mark" /> Twinkle</div><p class="eyebrow">WELCOME TO TWINKLE</p><h2 class="mt-4 text-3xl font-semibold tracking-tight">欢迎回来</h2><p class="mt-3 text-sm text-slate-500">登录你的 Twinkle 工作空间。</p>
+      <div class="w-full max-w-sm"><div class="mb-12 flex items-center gap-2 font-semibold lg:hidden"><Sparkles class="text-slate-500" /> Twinkle</div><p class="eyebrow">WELCOME TO TWINKLE</p><h2 class="mt-4 text-3xl font-semibold tracking-tight">欢迎回来</h2><p class="mt-3 text-sm text-slate-500">登录你的 Twinkle 工作空间。</p>
         <form class="mt-10 space-y-5" @submit.prevent="submit">
           <div><label class="mb-2 block text-sm font-medium" for="username">用户名</label><input id="username" v-model="username" class="field" autocomplete="username" required maxlength="30" placeholder="输入你的用户名" /></div>
           <div><label class="mb-2 block text-sm font-medium" for="password">密码</label><input id="password" v-model="password" class="field" type="password" autocomplete="current-password" required maxlength="64" placeholder="输入密码" /></div>

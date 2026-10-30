@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 const css=await fs.readFile(new URL('../src/style.css',import.meta.url),'utf8'),ui=await fs.readFile(new URL('../src/ui.css',import.meta.url),'utf8'),bootstrap=await fs.readFile(new URL('../public/theme.js',import.meta.url),'utf8')
-const palettes=[...css.matchAll(/:root(?:\[data-theme="dark"\])?\s*\{([\s\S]*?)\n\}/g)].map(match=>Object.fromEntries([...match[1].matchAll(/--([\w-]+):\s*(#[\da-f]{6})(?=;)/gi)].map(item=>[item[1],item[2]])))
+const palettes=[...css.matchAll(/:root(?:\[data-theme="dark"\])?(?:\s*,\s*\.theme-dark)?\s*\{([\s\S]*?)\n\}/g)].map(match=>Object.fromEntries([...match[1].matchAll(/--([\w-]+):\s*(#[\da-f]{6})(?=;)/gi)].map(item=>[item[1],item[2]])))
 function luminance(hex){const c=hex.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722}
 function contrast(a,b){const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
 test('both workspace palettes are neutral grayscale, not the previous navy/indigo surfaces',()=>{assert.equal(palettes.length,2);for(const palette of palettes)for(const key of ['page-bg','surface','surface-muted','surface-hover','sidebar-bg','ink','ink-secondary','ink-muted','line','input-bg','primary','primary-ink','accent-bg','accent-ink']){const channels=palette[key].slice(1).match(/../g);assert.equal(new Set(channels).size,1,key)}assert.equal(palettes[1]['page-bg'],'#181818')})
