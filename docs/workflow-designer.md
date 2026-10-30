@@ -6,7 +6,7 @@
 
 定义列表支持查看、编辑为新版本、新建和本机草稿恢复。查看使用NavigatedViewer，不挂建模模块；新建/编辑使用Modeler及有限palette/context pad。支持用户任务/开始/结束/顺序连线、属性、撤销/重做、缩放、导入/导出。部署复用真实multipart接口，不使用缺少等价校验的旧字符串部署接口。没有新增表或后端权限。
 
-新增有界多人模式：用户任务可选择会审/或审或业务表单指定方式，配置集合和元素变量；使用并行multiInstanceLoopCharacteristics和受支持的完成条件。新增多人申请模板绑定twinkleApplicationMulti、reviewers/approvers、reviewMember/approvalMember及task_review_mode/task_approval_mode。组合命令保留原有扩展并提供原子撤销，不能把改XML循环选项当作后端能力已经完成。
+新增有界多人模式：用户任务可选择会审/或审或业务表单指定方式，配置集合和元素变量；使用并行multiInstanceLoopCharacteristics和受支持的完成条件。组合命令保留原有扩展并提供原子撤销，不能把改XML循环选项当作后端能力已经完成。（原 `twinkleApplication*` / 多人申请模板已随通用申请产品面下线；新建用中性 `blank.bpmn`。）
 
 当前定义读取/编辑/部署均受activiti:definition:manage保护；只读模式不是向普通用户授予XML读取权限。前端不能替代后端授权/事务/可信表达式检查。
 
@@ -42,9 +42,9 @@ XML接口走统一鉴权客户端（Bearer仅header）、有界流式2MiB、JSON
 
 moddle对某些未知结构会警告后丢内容，不是天然任意XML保真。出现警告时切为无建模动作的viewer，禁止保存/部署，保留原始XML供原样下载；显示可能不完整，不能把它当“自动修复”。当前探针确认命名空间属性/部分通用嵌套extensionElements可保留；未支持的Activiti监听器必须补描述符/样例后再放行。不提供脚本/Java类配置入口。
 
-process.id是流程Key；节点ID、名称、顺序、业务表单是不同概念。现有通用申请用数字formKey作为兼容序号，不能将它当业务表单ID；多位序号须一致补零，避免旧代码的字典序风险。不改历史版本或旧动态表单协议。
+process.id是流程Key；节点ID、名称、顺序、业务表单是不同概念。历史定义可能仍用数字formKey作为兼容序号，不能将它当业务表单ID；多位序号须一致补零，避免旧代码的字典序风险。不改历史版本或旧动态表单协议。
 
-旧单人通用申请绑定twinkleApplication及applicant/reviewer/approver/skipReview；多人业务另用twinkleApplicationMulti及服务端集合/模式，首个申请任务为task_applicant_node。模板和现有定义可派生新版本；新建其它Key只创建定义，不自动接入新的业务模块。部署确认显示来源/Key及旧实例保留旧版本提示。
+原通用申请绑定的 `twinkleApplication` / `twinkleApplicationMulti` 模板已下线；设计器不再提供对应模板按钮。现有引擎定义仍可派生新版本；新建其它Key只创建定义，不自动接入新的业务模块。部署确认显示来源/Key及旧实例保留旧版本提示。
 
 部署前仅认证无协作/池的单个可执行顺序流程：完整单入单出无环路径、唯一开始/结束、用户任务/办理人/有效不重复序号、DI。仅有界并行会审/或审多实例放行；串行/自定义循环、带事件定义/复杂网关仍不在认证内，即使从XML能显示也不能发布为已支持。连线条件是可信管理员高级配置；需确保实际变量/路径可执行，前端不构成表达式沙箱。
 
