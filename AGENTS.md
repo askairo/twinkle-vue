@@ -38,7 +38,7 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 1. **API 层** — 新建 `src/api/<module>.ts`：显式类型；复用 `request` / `ApiError`；读完整 `code/msg/data` 或分页 `rows/total`；长 ID 按模块约定用 `string`，勿转 `Number`；不把后端 `PageResult` 容器泛型生搬成嵌套数组。
 2. **路由** — 在 `src/router.ts` 静态注册懒加载组件（仅本地可信路径）。列表默认一路由即可；仅当深链详情/编辑必要时再加子路由，并复用共享右侧抽屉而非新开居中 dialog。
 3. **菜单** — 在 `src/features/workspace/model.ts` 的 `workspaceMenus` 增加 `path/title/icon/permission`。服务端菜单与角色种子另配；**只改库不会自动长出页面**。 `icon` 必须是 `src/layouts/WorkspaceLayout.vue` 里 `icons` 映射的已有键（当前常见：`home`/`users`/`shield`/`building`/`book`/`workflow`/`tree`/`settings`/`briefcase`/`file`）；未知键渲染为空图标——需要新图标时先在该文件 import 并登记，再写菜单。
-4. **列表页** — `PageHeader`（无障碍 h1）+ `.list-toolbar` 操作 + `.table-viewport` / `.data-table` + `PaginationBar`；用 `.page-workspace` / `.list-panel` / `.list-content` 结构，表体独立滚动。
+4. **列表页** — `PageHeader`（无障碍 h1）+ `.list-toolbar` 操作 + `.table-viewport` / `.data-table` + `PaginationBar`；用 `.page-workspace` / `.list-panel` / `.list-content` 结构，表体独立滚动。有「搜索/查询」CTA 时旁侧必须有「重置」（清空条件+页码 1+默认列表；≠ 刷新）；搜索/查询/重置用 `.button-secondary`；系统管理走共享 `SystemListView`。
 5. **编辑** — 新增/编辑一律 `DrawerPanel` 右侧抽屉（组件 `showModal()` 或路由适配器）；头尾固定、中间滚动；成功后 `await close()` 再刷新列表。
 6. **工作区状态** — 注册 dirty/busy；同标签离开走确认；后台完成导航用 `useWorkspaceRouter`，不抢前台。
 7. **权限 UI** — `session.can('…')` 控制按钮/入口；未授权显示明确态，不假装空列表。

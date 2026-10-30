@@ -18,7 +18,7 @@
 
 `WorkspaceLayout`对全部业务路由使用同一个全宽壳：紧凑侧栏/页头、剩余视口main，无中央1280px上限。登录页保留独立认证布局，但使用同源控件。
 
-顶部[工作标签](workspace-tabs.md)统一模块身份，替代面包屑和重复的页面标题。`PageHeader`仅保留无障碍h1，操作放入工具栏；业务单据标题保留。列表使用`.page-workspace`、`.list-panel`、`.list-toolbar`、`.list-content`（可选）和`.table-viewport`/`.data-table`：内容独立滚动，表头及分页保持可达。长详情/复合页面使用`.page-scroll`，不得裁切文件历史或设计器。BPMN画布保留浅色纸面、图元原色及必要bpmn.io标识。
+顶部[工作标签](workspace-tabs.md)统一模块身份，替代面包屑和重复的页面标题。`PageHeader`仅保留无障碍h1，操作放入工具栏；业务单据标题保留。列表使用`.page-workspace`、`.list-panel`、`.list-toolbar`、`.list-content`（可选）和`.table-viewport`/`.data-table`：内容独立滚动，表头及分页保持可达。凡带「搜索/查询」CTA 的列表或查询过滤区，旁侧必须有「重置」（`.button-secondary`，紧挨搜索/查询）：清空过滤到默认、页码回 1、重载默认列表；不等于「刷新」（刷新保留已应用筛选）。系统管理走共享`SystemListView`；禁止业务页私自加减重置皮肤。长详情/复合页面使用`.page-scroll`，不得裁切文件历史或设计器。BPMN画布保留浅色纸面、图元原色及必要bpmn.io标识。
 
 ## 共享分页
 

@@ -67,6 +67,13 @@ function search() {
   void load()
 }
 
+function resetFilters() {
+  keyword.value = ''
+  appliedKeyword.value = ''
+  page.value = 1
+  void load()
+}
+
 function paginate(value: PageChange) {
   page.value = value.page
   pageSize.value = value.pageSize
@@ -141,6 +148,7 @@ onBeforeUnmount(() => { listController?.abort() })
         <button v-if="session.can('memo:add')" class="button" type="button" @click="openCreate"><Plus :size="16" />新建备忘</button>
         <input v-model="keyword" class="field" placeholder="按标题搜索" @keyup.enter="search" />
         <button class="button-secondary" type="button" :disabled="busy" @click="search">搜索</button>
+        <button class="button-secondary" type="button" :disabled="busy" @click="resetFilters">重置</button>
         <button class="icon-button" type="button" aria-label="刷新备忘" :disabled="busy" @click="load"><RefreshCw :size="16" /></button>
       </div>
     </header>
