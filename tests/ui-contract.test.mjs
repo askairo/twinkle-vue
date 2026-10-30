@@ -27,3 +27,20 @@ test('biz detail drawer uses shared focused IA: no process aside, dual log tabs,
  assert.doesNotMatch(strip,/审批记录|recordCount|\$emit\('records'\)/)
  assert.doesNotMatch(supplier,/supplier-detail-aside|supplier-description/)
 })
+
+test('workspace create drawer paints slot: resting transform, frame flex fill, shade under panel',async()=>{
+ const ui=await read('src/ui.css')
+ const drawer=await read('src/components/DrawerPanel.vue')
+ assert.match(ui,/\.side-panel\[open\]\s*\{[^}]*transform:translateX\(0\)/)
+ assert.match(ui,/\.side-panel-frame\s*>\s*:last-child\s*\{[^}]*flex:1 1 auto/)
+ assert.match(ui,/\.workspace-drawer-shade\s*\{[^}]*z-index:0/)
+ assert.match(ui,/\.side-panel\.workspace-side-panel\s*\{[^}]*z-index:1/)
+ assert.match(drawer,/await nextTick\(\);if\(!dialog\.value\?\.isConnected\)return/)
+ assert.match(drawer,/void dialog\.value\.offsetWidth/)
+ // Create path still uses shared DrawerPanel — no biz-example private paint patch
+ const edit=await read('src/views/BizExampleEditView.vue')
+ // Create path still uses shared DrawerPanel — no biz-example private paint/visibility patch
+ assert.doesNotMatch(edit,/visibility:\s*hidden|opacity:\s*0/)
+ const supplier=await read('src/features/bizexample/bizexample.css')
+ assert.doesNotMatch(supplier,/side-panel-frame|workspace-drawer-shade|ui-panel-enter|translateX\(105%\)/)
+})

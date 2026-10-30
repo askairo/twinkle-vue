@@ -11,8 +11,12 @@ async function showModal(){
  if(opened.value||closing.value)return
  await nextTick();if(!dialog.value)return
  previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;opened.value=true
+ // Wait Teleport/shade commit so workspace dialog.show() paints against a ready overlay (Win create blank).
+ await nextTick();if(!dialog.value?.isConnected)return
  if(page){page.drawers.value++;dialog.value.show()}
  else{previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.value.showModal()}
+ // Touch layout after show so compositor keeps slot content after enter transform settles.
+ void dialog.value.offsetWidth
  await nextTick();focusHeading()
 }
 function focusHeading(){if(!page||page.active.value)dialog.value?.querySelector<HTMLElement>('[data-panel-focus]')?.focus({preventScroll:true})}
