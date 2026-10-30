@@ -74,6 +74,81 @@ const flyoutGroup = computed((): NavGroup | null => {
   return item && item.kind === 'group' ? item : null
 })
 const expanded = ref<Record<string, boolean>>({})
+
+function isDesktop() { return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches }
+/** ERP-like SubMenu hideTimeout (~300ms); keep 250ms to bridge rail→flyout gap. */
+const FLYOUT_HIDE_MS = 250
+let flyoutHideTimer: ReturnType<typeof setTimeout> | null = null
+function clearFlyoutHide() {
+  if (flyoutHideTimer != null) {
+    clearTimeout(flyoutHideTimer)
+    flyoutHideTimer = null
+  }
+}
+function scheduleFlyoutHide() {
+  clearFlyoutHide()
+  flyoutHideTimer = setTimeout(() => {
+    flyout.value = null
+    flyoutHideTimer = null
+  }, FLYOUT_HIDE_MS)
+}
+function flyoutAnchor(title: string, event?: Event) {
+  const el = event?.currentTarget instanceof HTMLElement
+    ? (event.currentTarget.matches('.sidebar-link') ? event.currentTarget : event.currentTarget.querySelector('.sidebar-link'))
+    : document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(title)}"] > .sidebar-link`)
+  return el instanceof HTMLElement ? el.getBoundingClientRect() : null
+}
+function openFlyout(title: string, event?: Event) {
+  clearFlyoutHide()
+  const box = flyoutAnchor(title, event)
+  const pad = 8
+  const width = 200
+  // 4px gap + hide delay bridges rail→panel; avoid large dead zone flicker
+  const x = Math.min((box?.right ?? 72) + 4, Math.max(pad, window.innerWidth - width - pad))
+  const y = Math.min(Math.max(pad, box?.top ?? pad), Math.max(pad, window.innerHeight - 240))
+  flyout.value = { title, x, y }
+}
+function onGroupPointerEnter(title: string, event: PointerEvent) {
+  if (collapsed.value && isDesktop()) openFlyout(title, event)
+}
+function onGroupPointerLeave() {
+  if (collapsed.value && isDesktop()) scheduleFlyoutHide()
+}
+function onFlyoutPointerEnter() { clearFlyoutHide() }
+function onFlyoutPointerLeave() { scheduleFlyoutHide() }
+function onNavScroll() {
+  if (!flyout.value) return
+  clearFlyoutHide()
+  flyout.value = null
+}
+function toggleGroup(title: string) {
+  // Collapsed desktop uses hover flyout; click only toggles expanded inline children.
+  if (collapsed.value && isDesktop()) return
+  expanded.value = { ...expanded.value, [title]: !expanded.value[title] }
+}
+function toggleNav() {
+  // <lg: mobile drawer; ≥lg: desktop collapse (ERP hamburger ↔ sidebar.opened)
+  if (isDesktop()) {
+    sidebarOpened.value = !sidebarOpened.value
+    return
+  }
+  open.value = !open.value
+}
+function closeMobile() {
+  open.value = false
+  clearFlyoutHide()
+  flyout.value = null
+}
+function onDocPointerDown(event: PointerEvent) {
+  if (!flyout.value) return
+  const el = event.target
+  if (!(el instanceof Node)) return
+  if (flyoutHost.value?.contains(el)) return
+  const group = document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(flyout.value.title)}"]`)
+  if (group && group.contains(el)) return
+  clearFlyoutHide()
+  flyout.value = null
+}
 watch(nav, items => {
   const next = { ...expanded.value }
   for (const item of items) {
@@ -84,6 +159,7 @@ watch(nav, items => {
 }, { immediate: true })
 watch(() => route.path, path => {
   const key = menuKey(path)
+  clearFlyoutHide()
   flyout.value = null
   for (const item of nav.value) {
     if (item.kind === 'group' && item.children.some(child => child.path === key)) expanded.value = { ...expanded.value, [item.title]: true }
@@ -91,7 +167,10 @@ watch(() => route.path, path => {
 })
 watch(sidebarOpened, value => {
   persistSidebarOpened(value)
-  if (value) flyout.value = null
+  if (value) {
+    clearFlyoutHide()
+    flyout.value = null
+  }
 })
 
 const factories = new Map<string, Component>()
@@ -106,44 +185,6 @@ watch(included, names => { for (const name of factories.keys()) if (!names.inclu
 function menuTarget(path: string) { return tabs.value.find(tab => tab.key === path)?.fullPath || path }
 function isActiveLeaf(path: string) { return menuKey(route.path) === path }
 function groupActive(item: NavGroup) { return item.children.some(child => isActiveLeaf(child.path)) }
-function isDesktop() { return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches }
-function toggleGroup(title: string, event?: MouseEvent) {
-  if (collapsed.value && isDesktop()) {
-    if (flyout.value?.title === title) {
-      flyout.value = null
-      return
-    }
-    const el = event?.currentTarget instanceof HTMLElement
-      ? event.currentTarget
-      : document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(title)}"] > .sidebar-link`)
-    const box = el instanceof HTMLElement ? el.getBoundingClientRect() : null
-    const pad = 8
-    const width = 200
-    const x = Math.min((box?.right ?? 72) + pad, Math.max(pad, window.innerWidth - width - pad))
-    const y = Math.min(Math.max(pad, box?.top ?? pad), Math.max(pad, window.innerHeight - 240))
-    flyout.value = { title, x, y }
-    return
-  }
-  expanded.value = { ...expanded.value, [title]: !expanded.value[title] }
-}
-function toggleNav() {
-  // <lg: mobile drawer; ≥lg: desktop collapse (ERP hamburger ↔ sidebar.opened)
-  if (isDesktop()) {
-    sidebarOpened.value = !sidebarOpened.value
-    return
-  }
-  open.value = !open.value
-}
-function closeMobile() { open.value = false; flyout.value = null }
-function onDocPointerDown(event: PointerEvent) {
-  if (!flyout.value) return
-  const el = event.target
-  if (!(el instanceof Node)) return
-  if (flyoutHost.value?.contains(el)) return
-  const group = document.querySelector(`.sidebar-group[data-nav-group="${CSS.escape(flyout.value.title)}"]`)
-  if (group && group.contains(el)) return
-  flyout.value = null
-}
 async function logout() {
   if (personal.value && !personal.value.canLeave()) return
   const keys = tabs.value.map(tab => tab.key); if (!workspace.authorize(keys, '退出')) return
@@ -161,6 +202,7 @@ onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
 })
 onBeforeUnmount(() => {
+  clearFlyoutHide()
   window.removeEventListener('beforeunload', beforeUnload)
   document.removeEventListener('pointerdown', onDocPointerDown, true)
 })
@@ -173,8 +215,7 @@ onBeforeUnmount(() => {
     <span class="rounded-xl bg-slate-950 p-2 text-indigo-200"><Sparkles :size="22"/></span>
     <span class="sidebar-label">Twinkle</span>
    </RouterLink>
-   <p class="eyebrow sidebar-label mb-4 px-3">WORKSPACE</p>
-   <nav aria-label="主导航" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-visible">
+   <nav aria-label="主导航" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-visible" @scroll.passive="onNavScroll">
     <template v-for="item in nav" :key="item.kind === 'leaf' ? item.path : item.title">
      <RouterLink
       v-if="item.kind === 'leaf'"
@@ -189,7 +230,14 @@ onBeforeUnmount(() => {
       <span class="sidebar-label truncate">{{ item.title }}</span>
       <ChevronRight v-if="isActiveLeaf(item.path)" :size="14" class="sidebar-label ml-auto shrink-0"/>
      </RouterLink>
-     <div v-else class="sidebar-group relative space-y-1" :data-nav-group="item.title" :data-active="groupActive(item) || undefined">
+     <div
+      v-else
+      class="sidebar-group relative space-y-1"
+      :data-nav-group="item.title"
+      :data-active="groupActive(item) || undefined"
+      @pointerenter="onGroupPointerEnter(item.title, $event)"
+      @pointerleave="onGroupPointerLeave"
+     >
       <button
        type="button"
        class="sidebar-link flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition"
@@ -198,7 +246,7 @@ onBeforeUnmount(() => {
        :aria-haspopup="collapsed ? 'menu' : undefined"
        :title="item.title"
        :aria-label="item.title"
-       @click="toggleGroup(item.title, $event)"
+       @click="toggleGroup(item.title)"
       >
        <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
        <span class="sidebar-label flex-1 truncate">{{ item.title }}</span>
@@ -228,7 +276,8 @@ onBeforeUnmount(() => {
   </aside>
   <header class="workspace-topbar">
    <button
-    class="icon-button workspace-navigation-toggle"
+    type="button"
+    class="icon-button icon-button-ghost workspace-navigation-toggle"
     :aria-label="collapsed ? '展开侧栏' : (open ? '关闭导航' : '收起侧栏')"
     :aria-expanded="sidebarOpened || open"
     :title="collapsed ? '展开侧栏' : '收起侧栏'"
@@ -266,6 +315,8 @@ onBeforeUnmount(() => {
     :aria-label="flyoutGroup.title"
     class="sidebar-flyout"
     :style="{ left: flyout.x + 'px', top: flyout.y + 'px' }"
+    @pointerenter="onFlyoutPointerEnter"
+    @pointerleave="onFlyoutPointerLeave"
    >
     <p class="sidebar-flyout-title">{{ flyoutGroup.title }}</p>
     <RouterLink
@@ -285,6 +336,16 @@ onBeforeUnmount(() => {
 <style scoped>
 .workspace-shell { height: 100dvh; min-height: 0; }
 .workspace-topbar { position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; height: var(--workspace-header); padding-inline: 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+/* Codex-like ghost panel toggle: no stroke box, ~28 hit, ~18 icon */
+.workspace-navigation-toggle {
+  width: 28px; height: 28px; min-height: 28px;
+  border-color: transparent; background: transparent; color: var(--ink-muted);
+  border-radius: var(--control-radius);
+}
+.workspace-navigation-toggle:hover:not(:disabled) {
+  background: var(--surface-hover); color: var(--ink);
+}
+.workspace-navigation-toggle :deep(svg) { width: 18px; height: 18px; }
 .workspace-account { display: flex; align-items: center; flex-shrink: 0; gap: 6px; }
 .workspace-content { width: 100%; max-width:none; height: calc(100dvh - var(--workspace-header)); margin: 0; padding: var(--workspace-padding); overflow: hidden; }
 .workspace-sidebar { width: var(--workspace-sidebar); padding: 28px 20px; }
