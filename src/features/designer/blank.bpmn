@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:activiti="http://activiti.org/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="https://twinkle.local/workflow">
-  <process id="twinkleApplication" name="Twinkle 通用申请" isExecutable="true">
+  <process id="__BLANK_PROCESS_KEY__" name="新建审批流程" isExecutable="true">
     <startEvent id="start" name="开始" />
     <userTask id="task_applicant_node" name="填写申请" activiti:assignee="${applicant}" activiti:formKey="1" />
-    <userTask id="task_review" name="初审" activiti:assignee="${reviewer}" activiti:formKey="2" activiti:skipExpression="${skipReview == true}" />
+    <userTask id="task_review" name="初审" activiti:assignee="${reviewer}" activiti:formKey="2" />
     <userTask id="task_approval" name="审批" activiti:assignee="${approver}" activiti:formKey="3" />
     <endEvent id="end" name="结束" />
     <sequenceFlow id="flow_start" sourceRef="start" targetRef="task_applicant_node" />
@@ -11,7 +11,7 @@
     <sequenceFlow id="flow_review" sourceRef="task_review" targetRef="task_approval" />
     <sequenceFlow id="flow_approve" sourceRef="task_approval" targetRef="end" />
   </process>
-  <bpmndi:BPMNDiagram id="diagram_twinkle"><bpmndi:BPMNPlane id="plane_twinkle" bpmnElement="twinkleApplication">
+  <bpmndi:BPMNDiagram id="diagram_blank"><bpmndi:BPMNPlane id="plane_blank" bpmnElement="__BLANK_PROCESS_KEY__">
     <bpmndi:BPMNShape id="shape_start" bpmnElement="start"><dc:Bounds x="80" y="140" width="36" height="36" /></bpmndi:BPMNShape>
     <bpmndi:BPMNShape id="shape_apply" bpmnElement="task_applicant_node"><dc:Bounds x="170" y="118" width="120" height="80" /></bpmndi:BPMNShape>
     <bpmndi:BPMNShape id="shape_review" bpmnElement="task_review"><dc:Bounds x="350" y="118" width="120" height="80" /></bpmndi:BPMNShape>

@@ -12,7 +12,6 @@ test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edg
   const supplier = read('src/features/bizexample/bizexample.css')
   const biz = read('src/views/BizExamplesView.vue')
   const exports = read('src/views/ExportsView.vue')
-  const apps = read('src/views/ApplicationsView.vue')
   const defs = read('src/views/DefinitionsView.vue')
   const memos = read('src/views/MemosView.vue')
   const system = read('src/views/SystemListView.vue')
@@ -37,9 +36,6 @@ test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edg
   assert.match(memos, /button-secondary[^>]*>[\s\S]*?搜索/)
   assert.match(system, /button-secondary[^>]*>搜索</)
 
-  // Applications: shared status-pill, no slate round ad-hoc
-  assert.match(apps, /class="status-pill"[^:]*:data-status="row\.status"/)
-  assert.doesNotMatch(apps, /rounded-full bg-slate-100/)
 
   // list-toolbar + page-actions rhythm on representative pages
   assert.match(biz, /class="list-toolbar"/)
@@ -49,6 +45,4 @@ test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edg
   assert.match(defs, /class="list-toolbar"/)
   assert.match(memos, /class="list-toolbar"/)
   assert.match(memos, /class="page-actions"/)
-  assert.match(apps, /class="list-toolbar"/)
-  assert.match(apps, /class="page-actions"/)
 })

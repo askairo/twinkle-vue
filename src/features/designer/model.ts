@@ -1,5 +1,4 @@
 import { BpmnModdle } from 'bpmn-moddle'
-import { TASK_APPLY_NODE, APPLICANT_ASSIGNEE_VARIABLE } from '../../api/workflowConstants'
 import { assertXmlEnvelope } from './drafts'
 export interface BpmnElement {
   $type: string; id: string; name?: string; isExecutable?: boolean; $attrs?: Record<string, string>
@@ -68,15 +67,5 @@ export function validateProcess(root: BpmnElement): Issue[] {
   const visited = new Set<string>(); let cursor = starts[0]
   while (cursor && !visited.has(cursor.id)) { visited.add(cursor.id); cursor = flows.find(f => f.sourceRef?.id === cursor.id)?.targetRef as BpmnElement }
   if (visited.size !== nodes.length || (cursor && visited.has(cursor.id))) issues.push({ message: '流程存在环路或与主路径断开的节点。' })
-  if (['twinkleApplication', 'twinkleApplicationMulti'].includes(process.id)) {
-    const first = flows.find(f => f.sourceRef?.id === starts[0]?.id)?.targetRef
-    if (first?.id !== TASK_APPLY_NODE || first.get('activiti:assignee') !== '${' + APPLICANT_ASSIGNEE_VARIABLE + '}') issues.push({ message: '通用申请模板的首个任务必须为 task_applicant_node，办理人为 ${applicant}。' })
-    for (const [id, legacy, member, collection] of [['task_review', 'reviewer', 'reviewMember', 'reviewers'], ['task_approval', 'approver', 'approvalMember', 'approvers']]) {
-      const task = tasks.find(task => task.id === id)
-      const variable = task?.loopCharacteristics ? member : legacy
-      if (!task || task.get('activiti:assignee') !== '${' + variable + '}') issues.push({ message: `通用申请需保留 ${id} 及后端提供的 ${variable} 办理人。` })
-      if (task?.loopCharacteristics && multiConfig(task).collection !== collection) issues.push({ id, message: `通用申请人员集合须使用 ${collection}。` })
-    }
-  }
   return issues
 }

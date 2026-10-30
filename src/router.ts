@@ -16,7 +16,6 @@ export const router = createRouter({
       { path: 'system/job', component: () => import('./views/JobScheduleView.vue'), meta: { title: '定时任务' } },
       { path: 'system/:resource', component: () => import('./views/SystemListView.vue'), meta: { title: '系统管理' } },
       { path: 'workflow', component: () => import('./views/WorkflowView.vue'), meta: { title: '审批查询' } /* left nav removed; route kept */ },
-      { path: 'applications', component: () => import('./views/ApplicationsView.vue'), meta: { title: '通用申请' } },
       { path: 'memos', component: () => import('./views/MemosView.vue'), meta: { title: '备忘' } },
       { path: 'biz-examples', component: () => import('./views/BizExamplesView.vue'), meta: { title: '业务功能示例' }, children: [
         { path: 'new', component: () => import('./views/BizExampleEditView.vue'), meta: { title: '新增业务单据' } },

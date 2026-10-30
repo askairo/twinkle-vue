@@ -5,7 +5,7 @@ import path from 'node:path'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 const root=path.resolve(import.meta.dirname,'..'),out=path.join(root,'.twinkle/workspace-tabs-browser');await fs.mkdir(out,{recursive:true})
-const xml=await fs.readFile(path.join(root,'src/features/designer/application.bpmn'),'utf8')
+const xml=await fs.readFile(path.join(root,'src/features/designer/blank.bpmn'),'utf8')
 const server=await createServer({root,cacheDir:'.twinkle/workspace-tabs-cache',server:{host:'127.0.0.1',port:5178,strictPort:true},define:{'import.meta.env.VITE_DRAFT_SCOPE':JSON.stringify('workspace-tabs-synthetic')}})
 const calls=[],checks=[],errors=[];let browser,holdSave=false,releaseSave,holdCreate=false,releaseCreate,expired=false,userId='42'
 const rows=Array.from({length:220},(_,i)=>({id:String(9007199254740993n+BigInt(i)),bizExampleCode:'SUP'+String(i+1).padStart(9,'0'),bizExampleName:'Supplier Keep '+(i+1),shortName:'',creditCode:'',applicantId:'42',applicantName:'Synthetic owner',approvalStatus:'draft',revision:0,contacts:[],qualifications:[],userId:i+100,userName:'Account Keep '+(i+1),nickName:'Synthetic '+i,status:'0',roleId:i+100,roleName:'Role Keep '+i,postId:i+100,postName:'Post Keep '+i,dictId:i+100,dictName:'Dict Keep '+i,dictCode:i+100,dictLabel:'Label Keep '+i,configId:i+100,configName:'Config Keep '+i,title:'Application '+i,reviewer:'fixture',approver:'fixture',reviewMode:'single',approvalMode:'single'}))
@@ -23,7 +23,7 @@ try{
   else if(p==='/getRouters')json={code:200,data:[{path:'/biz-examples'}]}
   else if(p==='/captchaImage')json={code:200,captchaEnabled:false}
   else if(p==='/logout')json={code:200}
-  else if(p==='/processDefinition/list')json={code:200,total:1,rows:[{id:'fixture:1',key:'twinkleApplication',name:'Synthetic flow',version:1,deploymentId:'fixture',resourceName:'fixture.bpmn',suspendState:1}]}
+  else if(p==='/processDefinition/list')json={code:200,total:1,rows:[{id:'fixture:1',key:'blankProbe',name:'Synthetic flow',version:1,deploymentId:'fixture',resourceName:'fixture.bpmn',suspendState:1}]}
   else if(p.endsWith('/getDefinitionXML'))return route.fulfill({contentType:'application/xml',body:xml})
   else if(p==='/biz/biz-examples'&&method==='POST'){if(holdCreate)await new Promise(resolve=>{releaseCreate=resolve});const row={...rows[0],...request.postDataJSON(),id:request.postDataJSON().bizExampleName==='Discarded busy'?'9007199254751000':'9007199254750999',applicantId:userId,revision:0,approvalStatus:'draft',qualifications:[]};rows.unshift(row);json={code:200,data:row.id}}
   else if(p==='/biz/biz-examples/duplicate-name')json={code:200,data:false}
@@ -37,7 +37,7 @@ try{
    if(method==='PUT'){if(holdSave)await new Promise(resolve=>{releaseSave=resolve});Object.assign(row,request.postDataJSON());row.revision++;json={code:200}}
    else if(p.endsWith('/approval'))json={code:200,data:{progress:[],tasks:[],records:[],canApprove:false}}
    else json={code:200,data:structuredClone(row)}
-  }else if(p.endsWith('/list')||p==='/biz/biz-examples'||p==='/demo/applications'){
+  }else if(p.endsWith('/list')||p==='/biz/biz-examples'){
    const page=Number(query.pageNum||1),size=Number(query.pageSize||10);json={code:200,rows:rows.slice((page-1)*size,page*size),total:rows.length}
   }else throw Error('Unexpected workspace request '+method+' '+p)
   try{await route.fulfill({json})}catch(error){if(!/aborted|closed|Target/i.test(error.message))throw error}

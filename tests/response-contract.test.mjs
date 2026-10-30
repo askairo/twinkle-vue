@@ -68,7 +68,7 @@ test('profile adapter consumes data plus top-level roleGroup/postGroup and rejec
 })
 
 test('todo adapter keeps v2 array and overlapping action total, never replacing total with the action sum', async () => {
-  fixture = { code: 200, msg: '成功', data: [{ businessType: 'application', businessName: '通用申请',
+  fixture = { code: 200, msg: '成功', data: [{ businessType: 'bizExample', businessName: '业务功能示例',
     actions: [{ action: 'approve', label: '待我审批', count: 1 }, { action: 'resubmit', label: '退回待修改', count: 1 }] }], todoTotal: 1 }
   const value = await workbenchApi.summary(undefined, true)
   assert.deepEqual(value.groups, fixture.data)
