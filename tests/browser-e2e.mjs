@@ -51,7 +51,7 @@ try {
   } catch { throw new Error('Browser authentication failed. Inspect local logs; credential-bearing Playwright call logs are suppressed.') }
   mark('real browser login and session restoration')
 
-  for (const [resource, title] of [['user', '人员管理'], ['dept', '公司与组织架构'], ['role', '角色权限'], ['menu', '菜单管理'], ['dict', '字典管理'], ['data', '字典值'], ['post', '岗位管理'], ['config', '系统配置']]) {
+  for (const [resource, title] of [['user', '人员管理'], ['dept', '公司与组织架构'], ['role', '角色权限'], ['menu', '菜单管理'], ['dict', '字典管理'], ['data', '字典值'], ['post', '岗位管理'], ['config', '配置管理']]) {
     await page.goto(`${origin}/system/${resource}`)
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
     await page.waitForFunction(() => !document.querySelector('[aria-busy=true]'))
@@ -113,7 +113,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${origin}/system/config`)
-  await page.getByRole('heading', { name: '系统配置', exact: true }).waitFor()
+  await page.getByRole('heading', { name: '配置管理', exact: true }).waitFor()
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   await page.getByRole('button', { name: '打开导航', exact: true }).click()
   await page.getByRole('link', { name: '菜单管理', exact: true }).click()

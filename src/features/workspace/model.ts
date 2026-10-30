@@ -65,7 +65,7 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
     icon: 'settings',
     children: [
       { path: '/system/dict', title: '字典管理', permission: 'system:dict:list', icon: 'book' },
-      { path: '/system/config', title: '系统配置', permission: 'system:config:list', icon: 'settings' },
+      { path: '/system/config', title: '配置管理', permission: 'system:config:list', icon: 'settings' },
       { path: '/system/job', title: '定时任务', permission: 'monitor:job:list', icon: 'briefcase' },
     ],
   },
