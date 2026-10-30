@@ -17,7 +17,7 @@ try{
  await server.listen();browser=await chromium.launch({channel:'chrome',headless:true})
  const context=await browser.newContext({viewport:{width:1920,height:1080}})
  await context.addInitScript(()=>{
-  sessionStorage.setItem('twinkle.token','synthetic-drawer-session')
+  localStorage.setItem('twinkle.token','synthetic-drawer-session')
   window.__copyMode='success'
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{if(window.__copyMode!=='success')throw Error('Synthetic permission denial');window.__copiedText=text}}})
   document.execCommand=command=>{if(command!=='copy')return false;window.__copiedText=document.activeElement.value;window.__copyHost=document.activeElement.parentElement.tagName;return window.__copyMode==='fallback'}

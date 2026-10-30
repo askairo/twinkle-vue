@@ -146,7 +146,7 @@ try {
 } finally {
   // Revoke only this browser's check session, never other previews or accounts' sessions.
   try {
-    const token = await page.evaluate(() => sessionStorage.getItem('twinkle.token'))
+    const token = await page.evaluate(() => localStorage.getItem('twinkle.token'))
     if (token) await page.request.post(`${origin}/api/logout`, { headers: { Authorization: 'Bearer ' + token }, maxRedirects: 0 })
   } catch { /* A closed page/failed login may have no owned session; no secret is printed. */ }
   await browser.close()

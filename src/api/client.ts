@@ -1,10 +1,11 @@
+import { getToken, clearToken } from '../features/auth/token'
 export interface ApiResult<T = unknown> {
   code: number; msg?: string; data?: T; rows?: T[]; total?: number
 }
 export class ApiError extends Error { constructor(message: string, public readonly code: number) { super(message) } }
 interface Options { method?: string; body?: unknown; query?: Record<string, unknown>; anonymous?: boolean; signal?: AbortSignal }
 function unauthorized(code: number) {
-  if (code === 401) { sessionStorage.removeItem('twinkle.token'); window.dispatchEvent(new Event('twinkle:unauthorized')) }
+  if (code === 401) { clearToken(); window.dispatchEvent(new Event('twinkle:unauthorized')) }
 }
 async function transport(path: string, options: Options, accept: string) {
   const base = import.meta.env?.VITE_API_BASE || '/api'
@@ -15,7 +16,7 @@ async function transport(path: string, options: Options, accept: string) {
       else url.searchParams.set(key, String(value))
     }
   }
-  const token = sessionStorage.getItem('twinkle.token')
+  const token = getToken()
   const headers: Record<string, string> = { Accept: accept }
   const multipart = typeof FormData !== 'undefined' && options.body instanceof FormData
   if (options.body !== undefined && !multipart) headers['Content-Type'] = 'application/json'

@@ -8,7 +8,8 @@ const compile = async file => ts.transpileModule(await fs.readFile(new URL(file,
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText
 const asUrl = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
-const client = asUrl(await compile('../src/api/client.ts'))
+const token = asUrl(await compile('../src/features/auth/token.ts'))
+const client = asUrl((await compile('../src/api/client.ts')).replaceAll("from '../features/auth/token'", `from '${token}'`))
 async function adapter(file) {
   const source = (await compile(file)).replaceAll("from './client'", `from '${client}'`)
   return import(asUrl(source))
@@ -20,7 +21,9 @@ let fixture, events, calls
 beforeEach(() => {
   fixture = {}; events = []; calls = []
   const storage = new Map([['twinkle.token', 'synthetic-token']])
-  globalThis.sessionStorage = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
+  const api = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
+  globalThis.localStorage = api
+  globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} }
   globalThis.window = { location: { origin: 'http://localhost' }, dispatchEvent: event => events.push(event.type) }
   globalThis.fetch = async (url, options) => { calls.push({ url, options }); return Response.json(fixture) }
 })
@@ -80,6 +83,6 @@ test('todo adapter keeps v2 array and overlapping action total, never replacing 
 test('new explicit response types do not bypass existing business 401 handling', async () => {
   fixture = { code: 401, msg: 'fixture-expired' }
   await assert.rejects(sessionApi.info(), /fixture-expired/)
-  assert.equal(sessionStorage.getItem('twinkle.token'), null)
+  assert.equal(localStorage.getItem('twinkle.token'), null)
   assert.deepEqual(events, ['twinkle:unauthorized'])
 })

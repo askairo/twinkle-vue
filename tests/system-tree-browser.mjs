@@ -56,7 +56,7 @@ try {
     } else throw new Error('Unexpected synthetic API contract: ' + method + ' ' + p)
     await route.fulfill({ json: result }).catch(() => {})
   })
-  await page.goto('http://127.0.0.1:5176/login'); await page.evaluate(() => sessionStorage.setItem('twinkle.token', 'synthetic-tree-session'))
+  await page.goto('http://127.0.0.1:5176/login'); await page.evaluate(() => localStorage.setItem('twinkle.token', 'synthetic-tree-session'))
   const go = async resource => { await page.goto('http://127.0.0.1:5176/system/' + resource); await page.waitForFunction(() => !!document.querySelector('tbody tr')); }
   const ids = () => page.locator('tbody tr').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-record-id')))
   await go('dept')

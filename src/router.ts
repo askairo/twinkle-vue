@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSession } from './stores/session'
 import { isDraftRevocation } from './features/designer/drafts'
+import { getToken, isTokenClearedEvent } from './features/auth/token'
 import { workspace } from './features/workspace/runtime'
 import { workspaceLeaves, hasBizExampleMenu } from './features/workspace/model'
 
@@ -30,7 +31,7 @@ export const router = createRouter({
 
 router.beforeEach(async to => {
   if (to.path === '/login') return true
-  if (!sessionStorage.getItem('twinkle.token')) return { path: '/login' }
+  if (!getToken()) return { path: '/login' }
   const session = useSession()
   if (!session.loaded) {
     try { await session.load() } catch { session.clear(); return { path: '/login' } }
@@ -41,7 +42,7 @@ router.beforeEach(async to => {
 })
 router.afterEach((to,_from,failure) => { if(!failure&&to.path!=='/login')workspace.accept(to); document.title = `Twinkle · ${String(to.meta.title || '登录')}` })
 window.addEventListener('storage', event => {
-  if (isDraftRevocation(event)) { useSession().clear(false); void router.replace('/login') }
+  if (isDraftRevocation(event) || isTokenClearedEvent(event)) { useSession().clear(false); void router.replace('/login') }
 })
 window.addEventListener('twinkle:unauthorized', () => {
   useSession().clear()

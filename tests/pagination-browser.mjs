@@ -12,7 +12,7 @@ const data=Array.from({length:153},(_,i)=>{const name=(i<31?'Keep':'Other')+' Re
 const mark=text=>{checks.push(text);console.log('PASS '+text)}
 try{
  await server.listen();browser=await chromium.launch({channel:'chrome',headless:true});const context=await browser.newContext({viewport:{width:1600,height:1000}})
- await context.addInitScript(()=>sessionStorage.setItem('twinkle.token','synthetic-pagination-session'))
+ await context.addInitScript(()=>localStorage.setItem('twinkle.token','synthetic-pagination-session'))
  await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
   const url=new URL(route.request().url()),p=url.pathname.replace(/^\/api/,''),query=Object.fromEntries(url.searchParams);calls.push({path:p,query});assert.equal(route.request().method(),'GET')
   let json={code:200}

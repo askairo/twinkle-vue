@@ -13,6 +13,7 @@ import { useWorkspaceState, useWorkspaceLeave } from '../workspace/context'
 import applicationXml from './application.bpmn?raw'
 import multiApplicationXml from './application-multi.bpmn?raw'
 import type { Definition } from '../../api/definitions'
+import { getToken } from '../auth/token'
 const props = defineProps<{ definition?: Definition; readOnly?: boolean; restore?: boolean }>()
 const emit = defineEmits<{ close: []; deployed: [] }>()
 const canvas = ref<HTMLDivElement>()
@@ -44,7 +45,7 @@ function select(element?: BpmnElement) {
   const config = element ? multiConfig(element) : { mode: 'single' as ApprovalMode, collection: '', member: '' }
   fields.mode = config.mode; fields.collection = config.collection; fields.member = config.member
 }
-function authenticated() { return !!sessionStorage.getItem('twinkle.token') }
+function authenticated() { return !!getToken() }
 function pendingFields() {
   if (process.value && (processFields.id !== process.value.id || processFields.name !== (process.value.name || ''))) return true
   const element = selected.value

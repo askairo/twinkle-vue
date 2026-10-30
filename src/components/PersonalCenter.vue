@@ -5,14 +5,15 @@ import DrawerPanel from './DrawerPanel.vue'
 import UserAvatar from './UserAvatar.vue'
 import { profileApi, profileInput, profilePayload, type Profile } from '../api/profile'
 import { useSession } from '../stores/session'
+import { getToken } from '../features/auth/token'
 const emit=defineEmits<{logout:[]}>(),session=useSession(),panel=ref<InstanceType<typeof DrawerPanel>>(),editor=ref<HTMLFormElement>()
 const profile=ref<Profile>(),form=ref(profileInput()),baseline=ref(''),loading=ref(false),saving=ref(false),error=ref(''),notice=ref('')
 const dirty=computed(()=>!!panel.value?.isOpen&&!!baseline.value&&JSON.stringify(profilePayload(form.value))!==baseline.value)
 let controller:AbortController|undefined
 function canLeave(){return !saving.value&&(!dirty.value||window.confirm('个人信息尚未保存，确认放弃本次修改？'))}
 async function load(){
- controller?.abort();const current=new AbortController();controller=current;const owner=String(session.user?.userId),token=sessionStorage.getItem('twinkle.token');loading.value=true;error.value=''
- try{const result=await profileApi.get(current.signal);if(current.signal.aborted||token!==sessionStorage.getItem('twinkle.token')||String(result.user.userId)!==owner||String(session.user?.userId)!==owner)return;profile.value=result;form.value=profileInput(result.user);baseline.value=JSON.stringify(profilePayload(form.value))}
+ controller?.abort();const current=new AbortController();controller=current;const owner=String(session.user?.userId),token=getToken();loading.value=true;error.value=''
+ try{const result=await profileApi.get(current.signal);if(current.signal.aborted||token!==getToken()||String(result.user.userId)!==owner||String(session.user?.userId)!==owner)return;profile.value=result;form.value=profileInput(result.user);baseline.value=JSON.stringify(profilePayload(form.value))}
  catch(cause){if(!current.signal.aborted)error.value=cause instanceof Error?cause.message:'读取个人信息失败'}finally{if(controller===current)loading.value=false}
 }
 async function open(){if(panel.value?.isOpen||loading.value)return;profile.value=undefined;baseline.value='';notice.value='';await panel.value?.showModal();await load()}

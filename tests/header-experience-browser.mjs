@@ -12,7 +12,7 @@ let browser,rejectSave=true,holdSave=false,releaseSave
 const mark=text=>{checks.push(text);console.log('PASS '+text)}
 async function until(test){for(let i=0;i<300;i++){if(test())return;await new Promise(resolve=>setTimeout(resolve,10))}throw Error('Synthetic condition timed out')}
 try{
- await server.listen();browser=await chromium.launch({channel:'chrome',headless:true});const context=await browser.newContext({viewport:{width:1920,height:1080},colorScheme:'light'});await context.addInitScript(()=>sessionStorage.setItem('twinkle.token','synthetic-header-token'))
+ await server.listen();browser=await chromium.launch({channel:'chrome',headless:true});const context=await browser.newContext({viewport:{width:1920,height:1080},colorScheme:'light'});await context.addInitScript(()=>localStorage.setItem('twinkle.token','synthetic-header-token'))
  await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
   const request=route.request(),url=new URL(request.url()),p=url.pathname.replace(/^\/api/,''),method=request.method();calls.push({p,method,body:method==='PUT'?request.postDataJSON():undefined})
   let json={code:200}
