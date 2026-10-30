@@ -1,3 +1,4 @@
+import { randomId } from '../../components/randomId'
 import type { BizExample, BizExampleContact, BizExampleInput } from '../../api/bizExamples'
 
 export const bizExampleStates = { draft: '草稿', in_review: '审批中', returned: '已退回', approved: '已通过' } as const
@@ -5,7 +6,7 @@ export function editable(row: Pick<BizExample, 'approvalStatus' | 'applicantId'>
   return userId !== undefined && row.applicantId === String(userId) && ['draft', 'returned'].includes(row.approvalStatus)
 }
 export function bizExampleInput(row?: BizExample): BizExampleInput {
-  return { createRequestKey: row ? undefined : crypto.randomUUID(), bizExampleName: row?.bizExampleName || '', shortName: row?.shortName || '', creditCode: row?.creditCode || '', address: row?.address || '', remark: row?.remark || '', revision: row?.revision,
+  return { createRequestKey: row ? undefined : randomId(), bizExampleName: row?.bizExampleName || '', shortName: row?.shortName || '', creditCode: row?.creditCode || '', address: row?.address || '', remark: row?.remark || '', revision: row?.revision,
     contacts: (row?.contacts || []).map(contact => ({ ...contact })), qualificationFileIds: (row?.qualifications || []).map(file => file.fileId) }
 }
 export function normalizeBizExample(input: BizExampleInput): BizExampleInput {

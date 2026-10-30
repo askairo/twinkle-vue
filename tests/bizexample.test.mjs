@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import ts from 'typescript'
 const folder=new URL('../.twinkle/bizexample-unit/',import.meta.url);await fs.mkdir(folder,{recursive:true})
-const source=await fs.readFile(new URL('../src/features/bizexample/model.ts',import.meta.url),'utf8')
-await fs.writeFile(new URL('model.mjs',folder),ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText)
+const compile=(src)=>ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
+await fs.writeFile(new URL('randomId.mjs',folder),compile(await fs.readFile(new URL('../src/components/randomId.ts',import.meta.url),'utf8')))
+let model=compile(await fs.readFile(new URL('../src/features/bizexample/model.ts',import.meta.url),'utf8'))
+model=model.replace("from '../../components/randomId'","from './randomId.mjs'")
+await fs.writeFile(new URL('model.mjs',folder),model)
 const {editable,bizExampleInput,normalizeBizExample,validationMessage,bizExampleTime}=await import(new URL('model.mjs',folder).href)
 test('exact long applicant ID controls editing, not rounded numeric coercion',()=>{
  const row={applicantId:'9007199254740993',approvalStatus:'draft'}

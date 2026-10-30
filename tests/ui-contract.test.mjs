@@ -44,3 +44,13 @@ test('workspace create drawer paints slot: resting transform, frame flex fill, s
  const supplier=await read('src/features/bizexample/bizexample.css')
  assert.doesNotMatch(supplier,/side-panel-frame|workspace-drawer-shade|ui-panel-enter|translateX\(105%\)/)
 })
+
+test('create path ids use shared randomId fallback (no bare crypto.randomUUID in views/features)',async()=>{
+ const [helper,model,edit]=await Promise.all(['src/components/randomId.ts','src/features/bizexample/model.ts','src/views/BizExampleEditView.vue'].map(read))
+ assert.match(helper,/getRandomValues/)
+ assert.match(helper,/randomUUID/)
+ assert.match(model,/from ['"].*randomId['"]/)
+ assert.doesNotMatch(model,/crypto\.randomUUID/)
+ assert.match(edit,/from ['"].*randomId['"]/)
+ assert.doesNotMatch(edit,/crypto\.randomUUID/)
+})

@@ -8,6 +8,7 @@ import { editable, newContact, normalizeBizExample, bizExampleInput, bizExampleS
 import { useBizExampleWorkspace } from '../features/bizexample/workspace'
 import { useSession } from '../stores/session'
 import CopyButton from '../components/CopyButton.vue'
+import { randomId } from '../components/randomId'
 import { useWorkspaceRouter, useWorkspaceState, useWorkspaceLeave } from '../features/workspace/context'
 const route = useRoute(), router = useWorkspaceRouter(), session = useSession(), workspace = useBizExampleWorkspace()
 const form = ref<BizExampleInput>(bizExampleInput()), initial = ref(''), keys = ref<string[]>([]), source = ref<BizExample>()
@@ -33,11 +34,11 @@ async function load() {
       permitted.value = session.can('bizExample:add'); if (!permitted.value) throw new Error('没有新建权限。')
       form.value = bizExampleInput(); qualifications.value = []
     }
-    keys.value = form.value.contacts.map(() => crypto.randomUUID()); initial.value = JSON.stringify(form.value)
+    keys.value = form.value.contacts.map(() => randomId()); initial.value = JSON.stringify(form.value)
   } catch (cause) { if (!current.signal.aborted) error.value = cause instanceof Error ? cause.message : '读取资料失败' }
   finally { if (controller === current) loading.value = false }
 }
-function addContact() { if (form.value.contacts.length < 30) { form.value.contacts.push(newContact()); keys.value.push(crypto.randomUUID()) } }
+function addContact() { if (form.value.contacts.length < 30) { form.value.contacts.push(newContact()); keys.value.push(randomId()) } }
 function removeContact(index: number) { form.value.contacts.splice(index,1); keys.value.splice(index,1) }
 function primary(index: number, selected: boolean) { form.value.contacts.forEach((contact,i) => { contact.primaryContact = selected && i === index }) }
 async function checkName() {
