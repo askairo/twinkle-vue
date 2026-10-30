@@ -147,10 +147,10 @@ onBeforeUnmount(() => controller?.abort())
           </fieldset>
           <p v-if="formError" role="alert" class="supplier-alert supplier-alert-error mt-3">{{ formError }}</p>
         </form>
-        <div role="tablist" aria-label="单据详情内容" @keydown="tabKey" class="supplier-tabs" style="padding-inline:0">
+        <div role="tablist" aria-label="单据详情内容" @keydown="tabKey" class="status-tabs" style="padding-inline:0">
           <button id="supplier-info-tab" role="tab" :tabindex="tab==='information' ? 0 : -1" :aria-selected="tab==='information'" aria-controls="supplier-info-panel" @click="tab='information'">资料</button>
-          <button id="supplier-record-tab" role="tab" :tabindex="tab==='records' ? 0 : -1" :aria-selected="tab==='records'" aria-controls="supplier-record-panel" @click="tab='records'">审批记录<span class="supplier-count">{{ records.length }}</span></button>
-          <button id="supplier-oplog-tab" role="tab" :tabindex="tab==='oplog' ? 0 : -1" :aria-selected="tab==='oplog'" aria-controls="supplier-oplog-panel" @click="tab='oplog'">操作日志<span class="supplier-count">{{ oplogs.length }}</span></button>
+          <button id="supplier-record-tab" role="tab" :tabindex="tab==='records' ? 0 : -1" :aria-selected="tab==='records'" aria-controls="supplier-record-panel" @click="tab='records'">审批记录<span class="status-tab-count">{{ records.length }}</span></button>
+          <button id="supplier-oplog-tab" role="tab" :tabindex="tab==='oplog' ? 0 : -1" :aria-selected="tab==='oplog'" aria-controls="supplier-oplog-panel" @click="tab='oplog'">操作日志<span class="status-tab-count">{{ oplogs.length }}</span></button>
         </div>
         <div v-if="tab==='information'" id="supplier-info-panel" role="tabpanel" aria-labelledby="supplier-info-tab">
           <section class="detail-section">
