@@ -21,7 +21,7 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 - API base 为 `/api`，由 `VITE_API_BASE` 配置；开发代理目标仅服务端 `TWINKLE_API_TARGET`。
 - 权限字符串与后端一致；**路由可见 ≠ 授权**。所有写/敏感读以后端校验为准。
 - 禁止渲染原始服务端 HTML；禁止信任任意后端组件路径或外部菜单 URL。
-- Token 仅存 `sessionStorage`，不进 `localStorage` 或 URL；登出/401 清除。生产须 HTTPS + 收紧 CSP。
+- Token 存 `localStorage`（跨标签共享；启动时若仅有 legacy `sessionStorage` 则迁移并清除）；不进 URL。登出/401 清除两端。生产须 HTTPS + 收紧 CSP。
 - 视图必须区分 loading / empty / error / unauthorized；禁止用假成功数据顶替真实 API。
 - 优先语义 HTML、可见焦点、键盘可达、移动适配、`prefers-reduced-motion`。
 
@@ -44,7 +44,7 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 7. **权限 UI** — `session.can('…')` 控制按钮/入口；未授权显示明确态，不假装空列表。
 8. **验证** — 至少 `npm run typecheck`；改共享交互再加对应 `npm test` / 专项 browser 脚本。不宣称未跑过的引擎/DB 验收。
 
-普通 CRUD **不要**从供应商样例整包复制：联系人主从、资质附件、审批钩子、导出、创建幂等、工作台提醒等仅在明确需求时按专题文档接入。供应商边界见 `docs/bizexample-workspace.md`。
+普通 CRUD **不要**从业务功能示例整包复制：联系人主从、资质附件、审批钩子、导出、创建幂等、工作台提醒等仅在明确需求时按专题文档接入。样例边界见 `docs/bizexample-workspace.md`。
 
 ## 列表 + 右侧 DrawerPanel
 
@@ -85,7 +85,7 @@ const router = useWorkspaceRouter()
 | 样式单一来源 | `src/style.css` 引入 `src/ui.css`。按钮/输入/表格/分页/面板尺寸由 ui.css；主题色在 style.css。业务 CSS 不得覆盖 `.button` / `.field` 等皮肤，不得写回藏蓝/紫暗面。 |
 | 布局 | 全部业务路由共用全宽紧凑 `WorkspaceLayout`；登录页独立认证布局但控件同源。顶部工作标签替代面包屑与重复模块标题。 |
 | 菜单图标 | `model.ts` 的 `icon` 字符串必须对应 `WorkspaceLayout.vue` 的 `icons` 键；新增图标先改布局白名单再改菜单。 |
-| 分页 | `PaginationBar`：10/20/30/50/100；改 pageSize 回第 1 页并保留已应用筛选。普通列表默认 10；供应商默认 30 且可保 URL 状态。必须走后端真实分页。 |
+| 分页 | `PaginationBar`：10/20/30/50/100；改 pageSize 回第 1 页并保留已应用筛选。普通列表默认 10；业务功能示例默认 30 且可保 URL 状态。必须走后端真实分页。 |
 | API | 统一 `src/api/client` 的 `request`；失败抛 `ApiError`；迟到响应用 AbortSignal / 代次失效，不污染新身份、已关抽屉或已卸载页。 |
 | 权限 | 与后端字符串对齐，如 `example:list` / `example:add`。`session.can` 只控 UI；后端 `@PreAuthorize` + 归属仍必须。 |
 | 主题 | 中性灰度 + 语义状态/遮罩/阴影；`--primary-ink` 供暗色反色按钮。见 `docs/theme.md`。 |
@@ -102,7 +102,7 @@ const router = useWorkspaceRouter()
 - 把查询词、单据 ID、表单、附件、XML、Token 写入工作标签持久化元数据。
 - 用 mock/假成功顶替真实 API；未授权当成空列表；前端「隐藏按钮」代替后端鉴权。
 - 信任服务端下发的任意组件 path / 外链菜单；渲染原始 HTML。
-- Token 进 `localStorage` 或 URL；在日志/源码提交真实密钥与私有业务数据。
+- Token 进 URL（鉴权 Token 存 `localStorage` 属现行契约；禁止写入 URL/日志/源码）；在日志/源码提交真实密钥与私有业务数据。
 - 未经明确授权的 `git commit` / `push` / Release。
 
 ## 验证命令
