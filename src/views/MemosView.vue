@@ -137,10 +137,12 @@ onBeforeUnmount(() => { listController?.abort() })
   <PageHeader title="备忘" description="文档驱动最小 CRUD 演练模块：列表 + 右侧抽屉，无审批/附件/导出。" />
   <section class="panel list-panel">
     <header class="list-toolbar">
-      <button v-if="session.can('memo:add')" class="button" type="button" @click="openCreate"><Plus :size="16" />新建备忘</button>
-      <input v-model="keyword" class="field" style="max-width:16rem" placeholder="按标题搜索" @keyup.enter="search" />
-      <button class="button-secondary" type="button" :disabled="busy" @click="search">搜索</button>
-      <button class="icon-button" type="button" aria-label="刷新备忘" :disabled="busy" @click="load"><RefreshCw :size="16" /></button>
+      <div class="page-actions">
+        <button v-if="session.can('memo:add')" class="button" type="button" @click="openCreate"><Plus :size="16" />新建备忘</button>
+        <input v-model="keyword" class="field" placeholder="按标题搜索" @keyup.enter="search" />
+        <button class="button-secondary" type="button" :disabled="busy" @click="search">搜索</button>
+        <button class="icon-button" type="button" aria-label="刷新备忘" :disabled="busy" @click="load"><RefreshCw :size="16" /></button>
+      </div>
     </header>
     <p v-if="busy" class="flex-1 p-10 text-center text-sm text-slate-400">正在加载…</p>
     <p v-else-if="unauthorized" role="status" class="flex-1 p-12 text-center text-sm text-rose-600">当前账号无权查看备忘。</p>

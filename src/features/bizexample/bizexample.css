@@ -15,10 +15,6 @@
 .copy-field { display:flex; align-items:center; gap:4px; min-width:0; }
 .copy-field > :first-child { min-width:0; }
 .supplier-cell-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.supplier-status { display:inline-block; font-size:11px; padding:2px 7px; border-radius:3px; background:var(--surface-hover); color:var(--ink-secondary); white-space:nowrap; }
-.supplier-status[data-status="in_review"] { background:var(--accent-bg); color:var(--accent-ink); }
-.supplier-status[data-status="approved"] { background:var(--success-bg); color:var(--success-ink); }
-.supplier-status[data-status="returned"] { background:var(--warning-bg); color:var(--warning-ink); }
 .supplier-loading { position:absolute; inset:34px 0 0; z-index:3; display:grid; place-items:center; background:color-mix(in srgb,var(--surface) 88%,transparent); color:var(--ink-muted); }
 .supplier-alert { margin:0; padding:8px 12px; border:1px solid var(--line); border-radius:4px; font-size:12px; }
 .supplier-alert-error { background:var(--danger-bg); color:var(--danger-ink); border-color:var(--danger-line); }
