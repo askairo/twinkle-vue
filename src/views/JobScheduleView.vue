@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, RefreshCw, Pencil, Trash2, Play, Pause, ScrollText, X } from '@lucide/vue'
+import { Plus, RefreshCw, Pencil, Trash2, Play, CirclePlay, Pause, ScrollText, X } from '@lucide/vue'
 import { ApiError } from '../api/client'
 import {
   jobsApi,
@@ -282,7 +282,7 @@ onBeforeUnmount(() => { listController?.abort() })
                 <td class="px-6 py-4 text-right">
                   <div class="inline-flex items-center gap-1">
                     <button v-if="session.can('monitor:job:changeStatus')" type="button" class="icon-button icon-button-ghost button-accent" :aria-label="row.status === '0' ? `暂停 ${row.jobName}` : `恢复 ${row.jobName}`" :disabled="acting" @click="toggleStatus(row)">
-                      <Pause v-if="row.status === '0'" :size="16" /><Play v-else :size="16" />
+                      <Pause v-if="row.status === '0'" :size="16" /><CirclePlay v-else :size="16" />
                     </button>
                     <button v-if="session.can('monitor:job:changeStatus')" type="button" class="icon-button icon-button-ghost button-accent" :aria-label="`立即执行 ${row.jobName}`" :disabled="acting" @click="runOnce(row)"><Play :size="16" /></button>
                     <button type="button" class="icon-button icon-button-ghost" :aria-label="`日志 ${row.jobName}`" @click="openLogs(row)"><ScrollText :size="16" /></button>
