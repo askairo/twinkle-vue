@@ -4,6 +4,8 @@
 
 Vue 3 / TypeScript / Vite / Tailwind CSS 4；自有 Twinkle 品牌与响应式布局，不包含公司账号、私有地址或演示密码。
 
+**后端仓库**：[askairo/twinkle](https://github.com/askairo/twinkle)
+
 ## 统一 UI
 
 所有业务页共用全宽紧凑工作区，按钮/表单/表格由`src/ui.css`一处维护；共享PageHeader、PaginationBar和右滑DrawerPanel，系统/业务功能示例新增编辑统一抽屉。普通列表提供10/20/30/50/100条分页；树保持全量层级，不拆父子。详[全局UI约定](docs/ui-system.md)。
