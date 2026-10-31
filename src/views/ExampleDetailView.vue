@@ -2,12 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { Pencil, Send, Check, X, RefreshCw, Trash2, FileText } from '@lucide/vue'
+import { examplesApi, type Example, type ExampleAttachment } from '../api/examples'
 import {
-  examplesApi,
-  type Example,
-  type ExampleApproval,
-  type ExampleAttachment,
-} from '../api/examples'
+  approve as workflowApprove,
+  loadApprovalSnapshot,
+  type ApprovalSnapshot,
+} from '../api/approval'
 import {
   operationLogApi,
   BIZ_EXAMPLE_OPERATE_LOG_MODEL,
@@ -29,7 +29,7 @@ const session = useSession(),
   router = useWorkspaceRouter(),
   workspace = useExampleWorkspace()
 const row = ref<Example>(),
-  flow = ref<ExampleApproval>(),
+  flow = ref<ApprovalSnapshot>(),
   loading = ref(false),
   acting = ref(false),
   error = ref(''),
@@ -74,9 +74,18 @@ async function load() {
   oplogs.value = []
   approvalMode.value = false
   try {
-    const [details, approval, logs] = await Promise.all([
-      examplesApi.detail(id.value, current.signal),
-      examplesApi.approval(id.value, current.signal),
+    const details = await examplesApi.detail(id.value, current.signal)
+    if (current.signal.aborted) return
+    row.value = details
+    const [approval, logs] = await Promise.all([
+      loadApprovalSnapshot({
+        bizModel: 'biz_example',
+        bizId: id.value,
+        approvalStatus: details.approvalStatus,
+        username: session.user?.userName,
+        canApprovePerm: session.can('example:approve'),
+        signal: current.signal,
+      }),
       operationLogApi.list(BIZ_EXAMPLE_OPERATE_LOG_MODEL, id.value, current.signal).catch(cause => {
         if (!current.signal.aborted)
           oplogError.value = cause instanceof Error ? cause.message : '读取操作日志失败'
@@ -84,7 +93,6 @@ async function load() {
       }),
     ])
     if (current.signal.aborted) return
-    row.value = details
     flow.value = approval
     oplogs.value = logs
   } catch (cause) {
@@ -186,9 +194,15 @@ async function approve() {
   formError.value = ''
   const current = controller
   try {
-    await examplesApi.approve(
-      id.value,
-      { taskId: flow.value.currentTaskId, state: state.value, remark: remark.value.trim() },
+    await workflowApprove(
+      {
+        bizModel: 'biz_example',
+        bizId: id.value,
+        taskId: flow.value.currentTaskId,
+        state: state.value,
+        remark: remark.value.trim(),
+        ...(state.value === 0 ? { toTaskDefinitionKey: 'task_applicant_node' } : {}),
+      },
       current?.signal,
     )
     notice.value = state.value === 1 ? '审批已通过，已刷新最新流程状态。' : '已退回申请人修改。'

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ExampleStep } from '../../api/examples'
+import type { WorkflowStep } from '../../api/workflowProgress'
 import { TASK_APPLY_NODE } from '../../api/workflowConstants'
 import WorkflowProgress from '../workflow/WorkflowProgress.vue'
 import { plannedProgress } from '../workflow/progress'
-const props = defineProps<{ progress: ExampleStep[]; draft: boolean }>()
+const props = defineProps<{ progress: WorkflowStep[]; draft: boolean }>()
 // Fixed supplier template only; these are planned nodes, never fabricated engine results.
 const plan = plannedProgress([
   { key: TASK_APPLY_NODE, name: '填写业务资料' },

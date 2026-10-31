@@ -1,6 +1,4 @@
 import { request, ApiError } from './client'
-import type { ApprovalParticipant } from './approval'
-import type { WorkflowStep } from './workflowProgress'
 
 export interface ExampleAttachment {
   id?: string
@@ -54,22 +52,6 @@ export interface ExampleQuery {
   createdFrom?: string
   createdTo?: string
 }
-export type ExampleStep = WorkflowStep
-export interface ExampleRecord {
-  taskDefName?: string
-  approvedName?: string
-  approvedBy?: string
-  approvedTime?: string
-  remark?: string
-  state?: number
-}
-export interface ExampleApproval {
-  progress: ExampleStep[]
-  tasks: ApprovalParticipant[]
-  records: { records?: ExampleRecord[] }[]
-  currentTaskId?: string
-  canApprove: boolean
-}
 const base = '/examples'
 function required<T>(data: T | undefined): T {
   if (data === undefined) throw new ApiError('业务服务返回数据不完整，请刷新重试。', 502)
@@ -110,11 +92,6 @@ export const examplesApi = {
     ),
   detail: async (id: string, signal?: AbortSignal) =>
     required((await request<Example>(`${base}/${encodeURIComponent(id)}`, { signal })).data),
-  approval: async (id: string, signal?: AbortSignal) =>
-    required(
-      (await request<ExampleApproval>(`${base}/${encodeURIComponent(id)}/approval`, { signal }))
-        .data,
-    ),
   create: async (body: ExampleInput, submit: boolean, signal?: AbortSignal) =>
     required(
       (await mutation(request<string>(base, { method: 'POST', query: { submit }, body, signal })))
@@ -136,13 +113,5 @@ export const examplesApi = {
   duplicate: async (name: string, id?: string, signal?: AbortSignal) =>
     required(
       (await request<boolean>(`${base}/duplicate-name`, { query: { name, id }, signal })).data,
-    ),
-  approve: (
-    id: string,
-    body: { taskId: string; state: number; remark: string },
-    signal?: AbortSignal,
-  ) =>
-    mutation(
-      request(`${base}/${encodeURIComponent(id)}/approval`, { method: 'POST', body, signal }),
     ),
 }
