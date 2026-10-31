@@ -18,7 +18,7 @@ const session = useSession(), route = useRoute(), router = useRouter()
 /** Mobile drawer open. */
 const open = ref(false)
 /** Desktop sidebar expanded (ERP-like sidebar.opened). Collapse = !sidebarOpened. */
-const sidebarOpened = ref(readSidebarOpened())
+const sidebarOpened = ref(ensureDesktopRailCollapsed())
 /** Collapsed-rail flyout (teleported to body to escape nav overflow clip). */
 const flyout = ref<{ title: string; x: number; y: number } | null>(null)
 const flyoutHost = ref<HTMLElement | null>(null)
@@ -26,17 +26,21 @@ const personal = ref<InstanceType<typeof PersonalCenter>>()
 const { tabs, notice, active: activeTab } = workspace
 const icons = { home: LayoutDashboard, users: Users, shield: ShieldCheck, building: Building2, book: BookOpen, workflow: Workflow, tree: ListTree, settings: SlidersHorizontal, briefcase: Briefcase, file: Paperclip }
 
-function readSidebarOpened() {
-  // Permanent collapsed desktop rail: default + refresh stay collapsed; clear stale expanded=1.
+/** Isolate localStorage write; never name a write helper read*. */
+function writeSidebarOpenedFlag(opened: boolean) {
+  try {
+    localStorage.setItem(SIDEBAR_OPENED_KEY, opened ? '1' : '0')
+  } catch { /* private mode / ignore */ }
+}
+/** Force permanent collapsed desktop rail: normalize storage to 0 and return false. */
+function ensureDesktopRailCollapsed(): boolean {
+  // Product policy: desktop rail stays collapsed across refresh; clear stale expanded=1.
   try {
     if (localStorage.getItem(SIDEBAR_OPENED_KEY) !== '0') {
-      localStorage.setItem(SIDEBAR_OPENED_KEY, '0')
+      writeSidebarOpenedFlag(false)
     }
   } catch { /* private mode */ }
   return false
-}
-function persistSidebarOpened(value: boolean) {
-  try { localStorage.setItem(SIDEBAR_OPENED_KEY, value ? '1' : '0') } catch { /* ignore */ }
 }
 
 function leafAllowed(menu: WorkspaceMenuLeaf) {
@@ -168,14 +172,6 @@ watch(() => route.path, path => {
     if (item.kind === 'group' && item.children.some(child => child.path === key)) expanded.value = { ...expanded.value, [item.title]: true }
   }
 })
-watch(sidebarOpened, value => {
-  persistSidebarOpened(value)
-  if (value) {
-    clearFlyoutHide()
-    flyout.value = null
-  }
-})
-
 const factories = new Map<string, Component>()
 function hostName(tab: WorkspaceTab) { return 'WorkspacePage_' + workspace.epoch.value + '_' + tab.key.replace(/[^a-z0-9]/gi, '_') + '_' + tab.version }
 const included = computed(() => tabs.value.map(hostName))
