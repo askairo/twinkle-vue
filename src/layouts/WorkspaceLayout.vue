@@ -212,8 +212,8 @@ onBeforeUnmount(() => {
  <div class="workspace-shell" :data-sidebar-collapsed="collapsed || undefined">
   <button v-if="open" aria-label="关闭导航" class="fixed inset-0 z-60 bg-slate-950/40 lg:hidden" @click="closeMobile"/>
   <aside :class="open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'" class="workspace-sidebar fixed inset-y-0 left-0 z-70 flex flex-col border-r border-slate-200 bg-white transition-[width,transform,padding] duration-200">
-   <RouterLink to="/" class="sidebar-brand mb-8 flex items-center gap-3 px-3 text-xl font-semibold tracking-tight" title="Twinkle" @click="closeMobile">
-    <span class="rounded-xl bg-slate-950 p-2 text-indigo-200"><Sparkles :size="22"/></span>
+   <RouterLink to="/" class="sidebar-brand" title="Twinkle" @click="closeMobile">
+    <span class="sidebar-brand-mark" aria-hidden="true"><Sparkles :size="20"/></span>
     <span class="sidebar-label">Twinkle</span>
    </RouterLink>
    <nav aria-label="主导航" class="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-visible" @scroll.passive="onNavScroll">
@@ -223,8 +223,8 @@ onBeforeUnmount(() => {
       :to="menuTarget(item.path)"
       :title="item.title"
       :aria-label="item.title"
-      :class="isActiveLeaf(item.path) ? 'is-active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'"
-      class="sidebar-link flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition"
+      :class="isActiveLeaf(item.path) ? 'is-active' : ''"
+      class="sidebar-link"
       @click="closeMobile"
      >
       <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
@@ -241,8 +241,8 @@ onBeforeUnmount(() => {
      >
       <button
        type="button"
-       class="sidebar-link flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition"
-       :class="groupActive(item) ? 'text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'"
+       class="sidebar-link sidebar-group-trigger"
+       :class="groupActive(item) ? 'is-active-group' : ''"
        :aria-expanded="(collapsed && isDesktop()) ? flyout?.title === item.title : !!expanded[item.title]"
        :aria-haspopup="collapsed ? 'menu' : undefined"
        :title="item.title"
@@ -259,8 +259,8 @@ onBeforeUnmount(() => {
         :key="child.path"
         :to="menuTarget(child.path)"
         :title="child.title"
-        :class="isActiveLeaf(child.path) ? 'is-active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'"
-        class="sidebar-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition"
+        :class="isActiveLeaf(child.path) ? 'is-active' : ''"
+        class="sidebar-link sidebar-child-link"
         @click="closeMobile"
        >
         <component :is="child.icon" :size="16" class="sidebar-icon shrink-0"/>
@@ -344,6 +344,36 @@ onBeforeUnmount(() => {
 .workspace-account { display: flex; align-items: center; flex-shrink: 0; gap: 6px; }
 .workspace-content { width: 100%; max-width:none; height: calc(100dvh - var(--workspace-header)); margin: 0; padding: var(--workspace-padding); overflow: hidden; }
 .workspace-sidebar { width: var(--workspace-sidebar); padding: 28px 20px; }
+/* Brand: ERP-like ~48–50 row; mark ≤32; title 14–16 semibold */
+.sidebar-brand {
+  display: flex; align-items: center; gap: 12px;
+  height: 48px; margin-bottom: 16px; padding: 0 8px;
+  color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.2;
+  letter-spacing: -0.01em; text-decoration: none;
+}
+.sidebar-brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; flex-shrink: 0;
+  border-radius: var(--control-radius); background: var(--ink); color: var(--surface);
+}
+/* Links: control-radius (~6), 14px type, 48–56 row, 12–16 icon gap */
+.sidebar-link {
+  display: flex; align-items: center; gap: 14px;
+  min-height: 48px; padding: 12px 12px;
+  border-radius: var(--control-radius);
+  color: var(--ink-muted); font-size: 14px; line-height: 20px;
+  text-decoration: none; transition: background-color .15s ease, color .15s ease;
+}
+.sidebar-group-trigger { width: 100%; text-align: left; font-weight: 500; border: 0; background: transparent; cursor: pointer; color: var(--ink-secondary); }
+.sidebar-child-link { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
+.sidebar-link:hover { background: var(--surface-hover); color: var(--ink); }
+.sidebar-link.is-active {
+  background: var(--accent-bg); color: var(--accent-ink); font-weight: 600;
+}
+.sidebar-group[data-active="true"] > .sidebar-link,
+.sidebar-link.is-active-group {
+  background: color-mix(in srgb, var(--accent-bg) 55%, transparent); color: var(--accent-ink);
+}
 .sidebar-flyout {
   position: fixed; z-index: 90;
   min-width: 176px; max-width: 240px; padding: 6px;
@@ -354,19 +384,18 @@ onBeforeUnmount(() => {
 .sidebar-flyout-item { display: block; padding: 8px; border-radius: var(--control-radius); color: var(--ink); font-size: 13px; text-decoration: none; }
 .sidebar-flyout-item:hover { background: var(--surface-hover); }
 .sidebar-flyout-item.is-active { background: color-mix(in srgb, var(--accent-bg) 80%, transparent); color: var(--accent-ink); font-weight: 600; }
-.sidebar-group[data-active="true"] > .sidebar-link { background: color-mix(in srgb, var(--accent-bg) 55%, transparent); }
 @media (max-width: 1023px) {
   .sidebar-flyout { display: none !important; }
 }
 @media (min-width: 1024px) {
   .workspace-shell { padding-left: var(--workspace-sidebar); transition: padding-left .2s ease; }
   .workspace-shell[data-sidebar-collapsed="true"] { padding-left: var(--workspace-sidebar-collapsed); }
-  .workspace-shell > aside.workspace-sidebar { width: var(--workspace-sidebar); padding: 16px 12px; }
+  .workspace-shell > aside.workspace-sidebar { width: var(--workspace-sidebar); padding: 12px 10px; }
   .workspace-shell[data-sidebar-collapsed="true"] > aside.workspace-sidebar {
-    width: var(--workspace-sidebar-collapsed); padding: 16px 8px; overflow: visible;
+    width: var(--workspace-sidebar-collapsed); padding: 12px 5px; overflow: visible;
   }
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-brand {
-    justify-content: center; margin-bottom: 16px; padding-inline: 0; gap: 0;
+    justify-content: center; margin-bottom: 12px; padding-inline: 0; gap: 0;
   }
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-label,
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-footer,
@@ -377,7 +406,6 @@ onBeforeUnmount(() => {
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-link.is-active {
     background: color-mix(in srgb, var(--accent-bg) 80%, transparent);
   }
-  .workspace-shell > aside.workspace-sidebar > a.sidebar-brand { margin-bottom: 20px; font-size: 18px; }
-  .workspace-shell > aside.workspace-sidebar nav a.sidebar-link { padding-top: 9px; padding-bottom: 9px; }
+  .workspace-shell > aside.workspace-sidebar > a.sidebar-brand { margin-bottom: 12px; }
 }
 </style>
