@@ -38,11 +38,19 @@ export function isMenuGroup(node: WorkspaceMenuNode): node is WorkspaceMenuGroup
 export const workspaceMenus: WorkspaceMenuNode[] = [
   { path: '/', title: '工作台', icon: 'home' },
   {
-    path: '/examples',
     title: '',
-    permission: 'example:list',
+    joinPath: 'examples-group',
     icon: 'building',
-    example: true,
+    children: [
+      {
+        path: '/examples',
+        title: '',
+        permission: 'example:list',
+        icon: 'building',
+        example: true,
+      },
+      { path: '/memos', title: '', permission: 'memo:list', icon: 'book' },
+    ],
   },
   {
     title: '',
@@ -51,12 +59,6 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
     children: [
       { path: '/definitions', title: '', permission: 'activiti:definition:manage', icon: 'tree' },
     ],
-  },
-  {
-    title: '',
-    joinPath: 'collab-group',
-    icon: 'book',
-    children: [{ path: '/memos', title: '', permission: 'memo:list', icon: 'book' }],
   },
   {
     title: '',
