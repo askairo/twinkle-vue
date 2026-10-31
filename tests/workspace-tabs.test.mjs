@@ -5,7 +5,7 @@ import ts from 'typescript'
 const folder=new URL('../.twinkle/workspace-unit/',import.meta.url);await fs.mkdir(folder,{recursive:true})
 const source=await fs.readFile(new URL('../src/features/workspace/model.ts',import.meta.url),'utf8')
 await fs.writeFile(new URL('model.mjs',folder),ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText)
-const {MAX_WORKSPACE_TABS,menuKey,restoreMenuKeys,recentFallback,workspaceMenus,workspaceLeaves,fifoVictim,isMenuGroup,closeTargets}=await import(new URL('model.mjs',folder).href)
+const {MAX_WORKSPACE_TABS,menuKey,restoreMenuKeys,recentFallback,workspaceMenus,workspaceLeaves,fifoVictim,isMenuGroup,closeTargets,hydrateWorkspaceMenus,buildMenuLabelIndex}=await import(new URL('model.mjs',folder).href)
 const allowed=workspaceLeaves().map(menu=>menu.path)
 test('retired generation route and cached menu cannot restore a runtime entry',async()=>{
  assert.equal(menuKey('/generator'),'unavailable')
@@ -113,6 +113,49 @@ test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active ra
   assert.match(vue, /function railTitle/)
   assert.match(vue, /item\.shortTitle \?\? item\.title/)
   assert.match(vue, /return false/)
-  assert.match(vue, /SIDEBAR_OPENED_KEY, '0'/)
+  assert.match(vue, /writeSidebarOpenedFlag\(false\)/)
   assert.match(vue, /if \(isDesktop\(\)\) return/)
+})
+
+test('hydrate overlays titles from getRouters by perms then path/joinPath', () => {
+  const routers = [
+    { path: 'biz-examples', perms: 'bizExample:list', meta: { title: '业务功能示例', shortTitle: '示例' } },
+    { path: 'workflow-group', meta: { title: '流程', shortTitle: '流程' }, children: [
+      { path: 'definitions', perms: 'activiti:definition:manage', meta: { title: '流程定义' } },
+    ]},
+    { path: 'files-group', meta: { title: '文件与报表', shortTitle: '文件' }, children: [
+      { path: 'files', meta: { title: '文件存储' } },
+      { path: 'exports', meta: { title: '导出中心', shortTitle: '导出' } },
+    ]},
+    { path: 'org-group', meta: { title: '组织权限', shortTitle: '组织' } },
+    { path: 'ops-group', meta: { title: '运维', shortTitle: '运维' } },
+    { path: 'system', meta: { title: '系统管理' }, children: [
+      { path: 'user', perms: 'system:user:list', meta: { title: '人员管理', shortTitle: '人员' } },
+      { path: 'role', perms: 'system:role:list', meta: { title: '角色权限', shortTitle: '角色' } },
+      { path: 'dept', perms: 'system:dept:list', meta: { title: '公司与组织', shortTitle: '组织' } },
+      { path: 'post', perms: 'system:post:list', meta: { title: '岗位管理', shortTitle: '岗位' } },
+      { path: 'menu', perms: 'system:menu:list', meta: { title: '菜单管理', shortTitle: '菜单' } },
+      { path: 'dict', perms: 'system:dict:list', meta: { title: '字典管理', shortTitle: '字典' } },
+      { path: 'config', perms: 'system:config:list', meta: { title: '配置管理', shortTitle: '配置' } },
+    ]},
+    { path: 'monitor', meta: { title: '系统监控' }, children: [
+      { path: 'job', perms: 'monitor:job:list', meta: { title: '定时任务', shortTitle: '任务' } },
+    ]},
+    { path: 'collab-group', meta: { title: '协作' }, children: [
+      { path: 'memos', perms: 'memo:list', meta: { title: '备忘', shortTitle: '备忘' } },
+    ]},
+  ]
+  const unmatched = hydrateWorkspaceMenus(routers)
+  assert.deepEqual(unmatched, [])
+  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.title, '业务功能示例')
+  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.shortTitle, '示例')
+  assert.equal(workspaceLeaves().find(m => m.path === '/exports')?.title, '导出中心')
+  assert.equal(workspaceLeaves().find(m => m.path === '/system/user')?.title, '人员管理')
+  assert.equal(workspaceLeaves().find(m => m.path === '/system/job')?.shortTitle, '任务')
+  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'org-group' && n.title === '组织权限' && n.shortTitle === '组织'))
+  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'ops-group' && n.title === '运维'))
+  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'files-group' && n.title === '文件与报表' && n.shortTitle === '文件'))
+  const idx = buildMenuLabelIndex(routers)
+  assert.equal(idx.byPerms.get('system:user:list')?.title, '人员管理')
+  assert.equal(idx.byPath.get('org-group')?.shortTitle, '组织')
 })

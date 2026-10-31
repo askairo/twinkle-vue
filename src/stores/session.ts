@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { sessionApi, type User, type Menu } from '../api/session'
 import { workspace } from '../features/workspace/runtime'
+import { hydrateWorkspaceMenus } from '../features/workspace/model'
 import { reportsApi } from '../api/reports'
 import { workbenchApi } from '../api/workbench'
 import { activateDraftContext, clearActiveDraft, confirmDraftLogout, draftContext } from '../features/designer/drafts'
@@ -38,6 +39,8 @@ export const useSession = defineStore('session', () => {
     activateDraftContext(draftContext(window.location.origin, import.meta.env.VITE_API_BASE || '/api', import.meta.env.VITE_DRAFT_SCOPE || '', user.value.userId))
     permissions.value = Array.isArray(info.permissions) ? info.permissions : []
     menus.value = routes.data || []
+    hydrateWorkspaceMenus(menus.value)
+    workspace.refreshTitles()
     loaded.value = true
   }
   async function refreshWorkbench() {

@@ -1,7 +1,7 @@
 import { request, type ApiResult } from './client'
 
 export interface User { userId: number | string; userName: string; nickName: string; avatar?: string }
-export interface Menu { path: string; name?: string; hidden?: boolean; component?: string; meta?: { title?: string; icon?: string }; children?: Menu[] }
+export interface Menu { path: string; name?: string; hidden?: boolean; component?: string; perms?: string; meta?: { title?: string; shortTitle?: string; icon?: string }; children?: Menu[] }
 
 export interface LoginResponse extends ApiResult<void> { token?: string; pwd_expire?: boolean }
 export interface CaptchaResponse extends ApiResult<void> { captchaEnabled?: boolean; uuid?: string; img?: string }

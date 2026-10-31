@@ -37,4 +37,5 @@ function authorize(keys:string[],action='关闭'){
 }
 function remove(key:string){tabs.value=tabs.value.filter(tab=>tab.key!==key);states.delete(key);history=history.filter(item=>item!==key);approved.delete(key);persist();revision.value++}
 function allowLeave(key:string,to?:{path:string}){return approved.has(key)||!!to&&to.path!=='/login'&&menuKey(to.path)!==key&&tabs.value.some(tab=>tab.key===key)}
-export const workspace={tabs,activeKey,notice,epoch,ensure,accept,reset,register,state,authorize,remove,approved,allowLeave,persist,fallback:(key:string)=>recentFallback(tabs.value.map(tab=>tab.key),history,key),active:computed(()=>tabs.value.find(tab=>tab.key===activeKey.value))}
+function refreshTitles(){for(const tab of tabs.value){const title=workspaceLeaves().find(menu=>menu.path===tab.key)?.title;if(title)tab.title=title}}
+export const workspace={tabs,activeKey,notice,epoch,ensure,accept,reset,register,state,authorize,remove,approved,allowLeave,persist,refreshTitles,fallback:(key:string)=>recentFallback(tabs.value.map(tab=>tab.key),history,key),active:computed(()=>tabs.value.find(tab=>tab.key===activeKey.value))}
