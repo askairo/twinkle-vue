@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, markRaw, onBeforeUnmount, onMounted, ref, watch, type Component, type VNode } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Sparkles, LayoutDashboard, Users, ShieldCheck, Building2, BookOpen, Workflow, Menu as MenuIcon, ChevronRight, ChevronDown, SlidersHorizontal, ListTree, Briefcase, Paperclip, X, PanelLeftClose, PanelLeft } from '@lucide/vue'
+import { Sparkles, LayoutDashboard, Users, ShieldCheck, Building2, BookOpen, Workflow, Menu as MenuIcon, ChevronRight, ChevronDown, SlidersHorizontal, ListTree, Briefcase, Paperclip, X } from '@lucide/vue'
 import { useSession } from '../stores/session'
 import ThemeButton from '../features/theme/ThemeButton.vue'
 import PersonalCenter from '../components/PersonalCenter.vue'
@@ -27,12 +27,13 @@ const { tabs, notice, active: activeTab } = workspace
 const icons = { home: LayoutDashboard, users: Users, shield: ShieldCheck, building: Building2, book: BookOpen, workflow: Workflow, tree: ListTree, settings: SlidersHorizontal, briefcase: Briefcase, file: Paperclip }
 
 function readSidebarOpened() {
+  // Permanent collapsed desktop rail: default + refresh stay collapsed; clear stale expanded=1.
   try {
-    const raw = localStorage.getItem(SIDEBAR_OPENED_KEY)
-    if (raw === '0') return false
-    if (raw === '1') return true
+    if (localStorage.getItem(SIDEBAR_OPENED_KEY) !== '0') {
+      localStorage.setItem(SIDEBAR_OPENED_KEY, '0')
+    }
   } catch { /* private mode */ }
-  return true
+  return false
 }
 function persistSidebarOpened(value: boolean) {
   try { localStorage.setItem(SIDEBAR_OPENED_KEY, value ? '1' : '0') } catch { /* ignore */ }
@@ -44,7 +45,7 @@ function leafAllowed(menu: WorkspaceMenuLeaf) {
 type IconComp = (typeof icons)[keyof typeof icons]
 type NavLeaf = Omit<WorkspaceMenuLeaf, 'icon'> & { kind: 'leaf'; icon: IconComp }
 type NavChild = Omit<WorkspaceMenuLeaf, 'icon'> & { icon: IconComp }
-type NavGroup = { kind: 'group'; title: string; icon: IconComp; children: NavChild[] }
+type NavGroup = { kind: 'group'; title: string; shortTitle?: string; icon: IconComp; children: NavChild[] }
 type NavItem = NavLeaf | NavGroup
 function toLeaf(menu: WorkspaceMenuLeaf): NavLeaf {
   const { icon: iconKey, ...rest } = menu
@@ -62,7 +63,7 @@ const nav = computed((): NavItem[] => {
       continue
     }
     const children = node.children.filter(leafAllowed).map(toChild)
-    if (children.length) items.push({ kind: 'group', title: node.title, icon: icons[node.icon as keyof typeof icons], children })
+    if (children.length) items.push({ kind: 'group', title: node.title, shortTitle: node.shortTitle, icon: icons[node.icon as keyof typeof icons], children })
   }
   return items
 })
@@ -77,6 +78,10 @@ const flyoutGroup = computed((): NavGroup | null => {
 const expanded = ref<Record<string, boolean>>({})
 
 function isDesktop() { return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches }
+/** Collapsed desktop rail uses shortTitle; expanded / mobile drawer keep full title. */
+function railTitle(item: { title: string; shortTitle?: string }) {
+  return collapsed.value && isDesktop() ? (item.shortTitle ?? item.title) : item.title
+}
 /** ERP-like SubMenu hideTimeout (~300ms); keep 250ms to bridge rail→flyout gap. */
 const FLYOUT_HIDE_MS = 250
 let flyoutHideTimer: ReturnType<typeof setTimeout> | null = null
@@ -128,11 +133,8 @@ function toggleGroup(title: string) {
   expanded.value = { ...expanded.value, [title]: !expanded.value[title] }
 }
 function toggleNav() {
-  // <lg: mobile drawer; ≥lg: desktop collapse (ERP hamburger ↔ sidebar.opened)
-  if (isDesktop()) {
-    sidebarOpened.value = !sidebarOpened.value
-    return
-  }
+  // Desktop rail is permanently collapsed (no expand control). <lg: mobile drawer only.
+  if (isDesktop()) return
   open.value = !open.value
 }
 function closeMobile() {
@@ -228,7 +230,7 @@ onBeforeUnmount(() => {
       @click="closeMobile"
      >
       <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
-      <span class="sidebar-primary-label truncate">{{ item.title }}</span>
+      <span class="sidebar-primary-label truncate">{{ railTitle(item) }}</span>
       <ChevronRight v-if="isActiveLeaf(item.path)" :size="14" class="sidebar-chevron ml-auto shrink-0"/>
      </RouterLink>
      <div
@@ -250,7 +252,7 @@ onBeforeUnmount(() => {
        @click="toggleGroup(item.title)"
       >
        <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
-       <span class="sidebar-primary-label flex-1 truncate">{{ item.title }}</span>
+       <span class="sidebar-primary-label flex-1 truncate">{{ railTitle(item) }}</span>
        <ChevronDown :size="14" class="sidebar-chevron shrink-0 transition-transform" :class="expanded[item.title] ? 'rotate-0' : '-rotate-90'"/>
       </button>
       <div v-show="expanded[item.title]" class="sidebar-inline-children space-y-1 border-l border-slate-100 ml-5 pl-2">
@@ -275,15 +277,13 @@ onBeforeUnmount(() => {
   <header class="workspace-topbar">
    <button
     type="button"
-    class="icon-button icon-button-ghost icon-button-chrome workspace-navigation-toggle"
-    :aria-label="collapsed ? '展开侧栏' : (open ? '关闭导航' : '收起侧栏')"
-    :aria-expanded="sidebarOpened || open"
-    :title="collapsed ? '展开侧栏' : '收起侧栏'"
+    class="icon-button icon-button-ghost icon-button-chrome workspace-navigation-toggle lg:hidden"
+    :aria-label="open ? '关闭导航' : '打开导航'"
+    :aria-expanded="open"
+    title="导航"
     @click="toggleNav"
    >
-    <PanelLeft v-if="collapsed" class="hidden lg:block" :size="18"/>
-    <PanelLeftClose v-else class="hidden lg:block" :size="18"/>
-    <MenuIcon class="lg:hidden" :size="18"/>
+    <MenuIcon :size="18"/>
    </button>
    <WorkspaceTabs/>
    <div class="workspace-account">
@@ -340,6 +340,10 @@ onBeforeUnmount(() => {
 <style scoped>
 .workspace-shell { height: 100dvh; min-height: 0; }
 .workspace-topbar { position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; height: var(--workspace-header); padding-inline: 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+/* Desktop: permanent collapsed rail — hide Codex ghost expand/collapse; keep mobile hamburger. */
+@media (min-width: 1024px) {
+  .workspace-navigation-toggle { display: none !important; }
+}
 /* chrome sizing/skin: shared .icon-button-ghost + .icon-button-chrome */
 .workspace-account { display: flex; align-items: center; flex-shrink: 0; gap: 6px; }
 .workspace-content { width: 100%; max-width:none; height: calc(100dvh - var(--workspace-header)); margin: 0; padding: var(--workspace-padding); overflow: hidden; }

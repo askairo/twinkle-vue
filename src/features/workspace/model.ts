@@ -4,6 +4,8 @@ export const MAX_WORKSPACE_TABS = 8
 export interface WorkspaceMenuLeaf {
   path: string
   title: string
+  /** Collapsed-rail label (≤3 chars). Expanded / flyout / tabs keep title. */
+  shortTitle?: string
   permission?: string
   icon: string
   bizExample?: boolean
@@ -13,6 +15,8 @@ export interface WorkspaceMenuLeaf {
 /** Collapsible sidebar group with leaf children. */
 export interface WorkspaceMenuGroup {
   title: string
+  /** Collapsed-rail label (≤3 chars). Expanded / flyout keep title. */
+  shortTitle?: string
   icon: string
   children: WorkspaceMenuLeaf[]
 }
@@ -26,7 +30,7 @@ export function isMenuGroup(node: WorkspaceMenuNode): node is WorkspaceMenuGroup
 /** Nested sidebar IA (UX source). Leaves keep path/permission gates. */
 export const workspaceMenus: WorkspaceMenuNode[] = [
   { path: '/', title: '工作台', icon: 'home' },
-  { path: '/biz-examples', title: '业务功能示例', permission: 'bizExample:list', icon: 'building', bizExample: true },
+  { path: '/biz-examples', title: '业务功能示例', shortTitle: '示例', permission: 'bizExample:list', icon: 'building', bizExample: true },
   {
     title: '流程',
     icon: 'workflow',
@@ -43,6 +47,7 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
   },
   {
     title: '文件与报表',
+    shortTitle: '文件',
     icon: 'file',
     children: [
       { path: '/files', title: '文件存储', icon: 'file' },
@@ -51,6 +56,7 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
   },
   {
     title: '组织权限',
+    shortTitle: '组织',
     icon: 'users',
     children: [
       { path: '/system/user', title: '人员管理', permission: 'system:user:list', icon: 'users' },
