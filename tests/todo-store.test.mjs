@@ -49,7 +49,7 @@ const { useTodos } = await import(new URL('store.mjs', folder)),
   { todoHandoff, enqueueTodo } = await import(new URL('model.mjs', folder))
 const group = count => [
     {
-      businessType: 'bizExample',
+      businessType: 'example',
       businessName: '业务功能示例',
       actions: [{ action: 'approve', count, label: '待我审批' }],
     },

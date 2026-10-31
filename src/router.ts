@@ -3,7 +3,7 @@ import { useSession } from './stores/session'
 import { isDraftRevocation } from './features/designer/drafts'
 import { getToken, isTokenClearedEvent } from './features/auth/token'
 import { workspace } from './features/workspace/runtime'
-import { workspaceLeaves, hasBizExampleMenu } from './features/workspace/model'
+import { workspaceLeaves, hasExampleMenu } from './features/workspace/model'
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -49,23 +49,23 @@ export const router = createRouter({
           meta: { title: '备忘' },
         },
         {
-          path: 'biz-examples',
-          component: () => import('./views/BizExamplesView.vue'),
+          path: 'examples',
+          component: () => import('./views/ExamplesView.vue'),
           meta: { title: '业务功能示例' },
           children: [
             {
               path: 'new',
-              component: () => import('./views/BizExampleEditView.vue'),
+              component: () => import('./views/ExampleEditView.vue'),
               meta: { title: '新增业务单据' },
             },
             {
               path: ':id/edit',
-              component: () => import('./views/BizExampleEditView.vue'),
+              component: () => import('./views/ExampleEditView.vue'),
               meta: { title: '编辑业务单据' },
             },
             {
               path: ':id',
-              component: () => import('./views/BizExampleDetailView.vue'),
+              component: () => import('./views/ExampleDetailView.vue'),
               meta: { title: '业务单据详情' },
             },
           ],
@@ -111,7 +111,7 @@ router.beforeEach(async to => {
     .filter(
       menu =>
         (!menu.permission || session.can(menu.permission)) &&
-        (!menu.bizExample || hasBizExampleMenu(session.menus)) &&
+        (!menu.example || hasExampleMenu(session.menus)) &&
         (!menu.reports || session.exportsEnabled),
     )
     .map(menu => menu.path)

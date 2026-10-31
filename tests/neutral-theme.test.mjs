@@ -65,7 +65,7 @@ test('first paint matches palette and status/overlay styling consumes shared tok
   assert.ok(!css.includes('#252350'))
   assert.match(css, /\.bg-indigo-50/)
   const supplier = await fs.readFile(
-    new URL('../src/features/bizexample/bizexample.css', import.meta.url),
+    new URL('../src/features/example/example.css', import.meta.url),
     'utf8',
   )
   assert.doesNotMatch(supplier, /#[\da-f]{3,8}\b/i)

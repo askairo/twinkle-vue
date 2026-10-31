@@ -84,11 +84,11 @@ test('src call sites use shared randomId; no direct crypto.randomUUID outside he
   }
   assert.deepEqual(offenders, [])
   const edit = await fs.readFile(
-    new URL('../src/views/BizExampleEditView.vue', import.meta.url),
+    new URL('../src/views/ExampleEditView.vue', import.meta.url),
     'utf8',
   )
   const model = await fs.readFile(
-    new URL('../src/features/bizexample/model.ts', import.meta.url),
+    new URL('../src/features/example/model.ts', import.meta.url),
     'utf8',
   )
   assert.match(edit, /from ['"]\.\.\/components\/randomId['"]/)

@@ -65,7 +65,7 @@ async function api(route) {
     }
   else if (p.endsWith('/getDefinitionXML'))
     return route.fulfill({ contentType: 'application/xml', body: xml })
-  else if (p.endsWith('/biz/biz-examples') || p.endsWith('/biz/biz-examples/tabs'))
+  else if (p.endsWith('/examples') || p.endsWith('/examples/tabs'))
     json = { code: 200, rows: [], data: [], total: 0 }
   else throw Error('Unexpected synthetic API request ' + p)
   await route.fulfill({ json })
@@ -214,7 +214,7 @@ try {
   )
   await peer.close()
   mark('cross-tab preference changes do not revoke authenticated sessions')
-  await page.goto('http://127.0.0.1:5178/biz-examples')
+  await page.goto('http://127.0.0.1:5178/examples')
   await page.getByRole('heading', { name: '业务功能示例', exact: true }).waitFor()
   assert.notEqual((await colors(page, '.panel')).bg, 'rgb(255, 255, 255)')
   await page.goto('http://127.0.0.1:5178/files')

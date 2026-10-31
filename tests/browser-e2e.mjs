@@ -176,9 +176,9 @@ try {
     mark('administrator BPMN import creates a real engine definition version')
 
     mark('SKIP browser application submission: /applications product surface removed')
-    await page.goto(`${origin}/biz-examples`)
+    await page.goto(`${origin}/examples`)
     await page.getByRole('heading', { name: '业务功能示例', exact: true }).waitFor()
-    await page.screenshot({ path: path.join(evidence, 'biz-examples-desktop.png'), fullPage: true })
+    await page.screenshot({ path: path.join(evidence, 'examples-desktop.png'), fullPage: true })
   } else {
     await page.goto(`${origin}/`)
     await waitForHome()

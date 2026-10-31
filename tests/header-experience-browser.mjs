@@ -72,7 +72,7 @@ try {
       if (p === '/getInfo') json = { code: 200, user: { ...profile }, permissions: ['*:*:*'] }
       else if (p === '/common/report/capabilities')
         json = { code: 404, msg: 'Unavailable in this legacy-contract fixture' }
-      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/biz-examples' }] }
+      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/examples' }] }
       else if (p === '/system/user/profile' && method === 'GET')
         json = {
           code: 200,
@@ -92,13 +92,12 @@ try {
           Object.assign(profile, request.postDataJSON())
           json = { code: 200 }
         }
-      } else if (p === '/biz/biz-examples/tabs')
-        json = { code: 200, data: [{ status: 'draft', count: 1 }] }
-      else if (p === '/biz/biz-examples') json = { code: 200, rows: [supplier], total: 1 }
-      else if (p === '/biz/biz-examples/duplicate-name') json = { code: 200, data: false }
+      } else if (p === '/examples/tabs') json = { code: 200, data: [{ status: 'draft', count: 1 }] }
+      else if (p === '/examples') json = { code: 200, rows: [supplier], total: 1 }
+      else if (p === '/examples/duplicate-name') json = { code: 200, data: false }
       else if (p.endsWith('/approval'))
         json = { code: 200, data: { progress: [], tasks: [], records: [], canApprove: false } }
-      else if (p === '/biz/biz-examples/' + supplier.id)
+      else if (p === '/examples/' + supplier.id)
         json = { code: 200, data: structuredClone(supplier) }
       else if (p === '/system/dept/list')
         json = {
@@ -177,9 +176,7 @@ try {
     'dropdown appears only for actual overflow and disappears when widened; context keyboard menu remains available',
   )
   const oldMenuReads = calls.filter(call => call.p === '/getRouters').length,
-    oldListReads = calls.filter(
-      call => call.p.endsWith('/list') || call.p === '/biz/biz-examples',
-    ).length
+    oldListReads = calls.filter(call => call.p.endsWith('/list') || call.p === '/examples').length
   await page.getByRole('button', { name: '打开个人中心', exact: true }).click()
   const center = page.getByRole('dialog', { name: '个人中心', exact: true })
   await center.getByLabel('昵称', { exact: true }).waitFor()
@@ -213,7 +210,7 @@ try {
   assert.equal(profile.nickName, 'Updated fixture')
   assert.equal(calls.filter(call => call.p === '/getRouters').length, oldMenuReads)
   assert.equal(
-    calls.filter(call => call.p.endsWith('/list') || call.p === '/biz/biz-examples').length,
+    calls.filter(call => call.p.endsWith('/list') || call.p === '/examples').length,
     oldListReads,
   )
   assert.deepEqual(external, [])
@@ -266,7 +263,7 @@ try {
     () => document.querySelector('dialog.supplier-drawer')?.dataset.closing === 'true',
   )
   assert.equal(page.url(), edit)
-  await page.waitForURL('**/biz-examples')
+  await page.waitForURL('**/examples')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   mark(
     'detail enters leftward; workspace shade close respects supplier route guard and exits rightward before URL leaves',

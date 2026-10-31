@@ -9,8 +9,8 @@ const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edge, list-toolbar', () => {
   const css = read('src/ui.css')
-  const supplier = read('src/features/bizexample/bizexample.css')
-  const biz = read('src/views/BizExamplesView.vue')
+  const supplier = read('src/features/example/example.css')
+  const biz = read('src/views/ExamplesView.vue')
   const exports = read('src/views/ExportsView.vue')
   const defs = read('src/views/DefinitionsView.vue')
   const memos = read('src/views/MemosView.vue')

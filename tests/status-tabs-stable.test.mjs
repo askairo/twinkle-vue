@@ -9,9 +9,9 @@ const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('status-tabs-stable shared contract: constant weight, ui.css only, views use status-tabs', () => {
   const css = read('src/ui.css')
-  const supplier = read('src/features/bizexample/bizexample.css')
-  const list = read('src/views/BizExamplesView.vue')
-  const detail = read('src/views/BizExampleDetailView.vue')
+  const supplier = read('src/features/example/example.css')
+  const list = read('src/views/ExamplesView.vue')
+  const detail = read('src/views/ExampleDetailView.vue')
 
   // Shared skin in ui.css with short-term supplier-* aliases
   assert.match(css, /\.status-tabs,\.supplier-tabs\s*\{/)

@@ -11,7 +11,7 @@ test('list-search-reset: search/query CTAs have adjacent secondary 重置', () =
   const memos = read('src/views/MemosView.vue')
   const system = read('src/views/SystemListView.vue')
   const workflow = read('src/views/WorkflowView.vue')
-  const biz = read('src/views/BizExamplesView.vue')
+  const biz = read('src/views/ExamplesView.vue')
   const exportsView = read('src/views/ExportsView.vue')
   const defs = read('src/views/DefinitionsView.vue')
   const docs = read('docs/ui-system.md')
@@ -21,7 +21,7 @@ test('list-search-reset: search/query CTAs have adjacent secondary 重置', () =
     ['MemosView', memos],
     ['SystemListView', system],
     ['WorkflowView', workflow],
-    ['BizExamplesView', biz],
+    ['ExamplesView', biz],
     ['ExportsView', exportsView],
     ['DefinitionsView', defs],
   ]) {

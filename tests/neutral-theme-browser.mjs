@@ -75,7 +75,7 @@ try {
           user: { userId: 42, userName: 'fixture', nickName: 'Neutral fixture' },
           permissions: ['*:*:*'],
         }
-      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/biz-examples' }] }
+      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/examples' }] }
       else if (p === '/system/user/profile')
         json = {
           code: 200,
@@ -95,11 +95,11 @@ try {
           ],
           total: 1,
         }
-      else if (p === '/biz/biz-examples') json = { code: 200, rows: [supplier], total: 1 }
-      else if (p === '/biz/biz-examples/tabs')
+      else if (p === '/examples') json = { code: 200, rows: [supplier], total: 1 }
+      else if (p === '/examples/tabs')
         json = { code: 200, data: [{ status: 'in_review', count: 1 }] }
-      else if (p === '/biz/biz-examples/1') json = { code: 200, data: supplier }
-      else if (p === '/biz/biz-examples/1/approval')
+      else if (p === '/examples/1') json = { code: 200, data: supplier }
+      else if (p === '/examples/1/approval')
         json = {
           code: 200,
           data: {
@@ -193,7 +193,7 @@ try {
   mark(
     'avatar/profile share the same neutral surface and text without changing current-user API behavior',
   )
-  await page.goto('http://127.0.0.1:5178/biz-examples/1')
+  await page.goto('http://127.0.0.1:5178/examples/1')
   await page.locator('.workflow-progress-item').first().waitFor()
   await page
     .getByRole('dialog')

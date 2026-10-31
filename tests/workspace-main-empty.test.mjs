@@ -11,8 +11,8 @@ test('workspace-main-empty shared outlet fallback: no bare page-bg when tab lack
   const layout = read('src/layouts/WorkspaceLayout.vue')
   const css = read('src/ui.css')
   const fallback = read('src/features/workspace/WorkspaceOutletFallback.vue')
-  const supplier = read('src/features/bizexample/bizexample.css')
-  const biz = read('src/views/BizExamplesView.vue')
+  const supplier = read('src/features/example/example.css')
+  const biz = read('src/views/ExamplesView.vue')
 
   // Gate preserved; KeepAlive host still requires Component && activeTab.route
   assert.match(layout, /v-if="Component && activeTab\?\.route"/)

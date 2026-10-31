@@ -8,7 +8,7 @@ export interface WorkspaceMenuLeaf {
   shortTitle?: string
   permission?: string
   icon: string
-  bizExample?: boolean
+  example?: boolean
   reports?: boolean
 }
 
@@ -38,11 +38,11 @@ export function isMenuGroup(node: WorkspaceMenuNode): node is WorkspaceMenuGroup
 export const workspaceMenus: WorkspaceMenuNode[] = [
   { path: '/', title: '工作台', icon: 'home' },
   {
-    path: '/biz-examples',
+    path: '/examples',
     title: '',
-    permission: 'bizExample:list',
+    permission: 'example:list',
     icon: 'building',
-    bizExample: true,
+    example: true,
   },
   {
     title: '',
@@ -222,10 +222,9 @@ interface MenuTree {
   path: string
   children?: MenuTree[]
 }
-export function hasBizExampleMenu(menus: MenuTree[]): boolean {
+export function hasExampleMenu(menus: MenuTree[]): boolean {
   return menus.some(
-    menu =>
-      menu.path.replace(/^\//, '') === 'biz-examples' || hasBizExampleMenu(menu.children || []),
+    menu => menu.path.replace(/^\//, '') === 'examples' || hasExampleMenu(menu.children || []),
   )
 }
 export const workspaceTabId = (key: string) => 'workspace-tab-' + encodeURIComponent(key)
@@ -235,7 +234,7 @@ export function menuKey(path: string) {
     workspaceLeaves().find(
       menu =>
         menu.path === path ||
-        (menu.path === '/biz-examples' && path.startsWith('/biz-examples/')) ||
+        (menu.path === '/examples' && path.startsWith('/examples/')) ||
         (menu.path === '/system/dict' &&
           (path === '/system/dict' || path.startsWith('/system/dict/'))) ||
         (menu.path === '/system/job' &&

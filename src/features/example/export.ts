@@ -1,10 +1,10 @@
-import type { BizExampleQuery } from '../../api/bizExamples'
+import type { ExampleQuery } from '../../api/examples'
 /** Export the applied list filter, never unsaved search input, current page or client scope. */
 export function appliedExportQuery(
   query: Record<string, unknown>,
   people?: string[],
-): BizExampleQuery {
-  const filter: BizExampleQuery = {
+): ExampleQuery {
+  const filter: ExampleQuery = {
     keyword: typeof query.q === 'string' ? query.q : undefined,
     status:
       typeof query.status === 'string' &&

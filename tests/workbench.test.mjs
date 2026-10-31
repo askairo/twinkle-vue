@@ -22,7 +22,7 @@ const { workbenchApi } = await import(new URL('api.mjs', folder)),
   { todoDestination, enqueueTodo, consumeTodo, todoHandoff, positiveGroups, todoBadge } =
     await import(new URL('model.mjs', folder))
 const group = (count = 2) => ({
-  businessType: 'bizExample',
+  businessType: 'example',
   businessName: '业务功能示例',
   actions: [{ action: 'approve', count, label: '待我审批' }],
 })
@@ -116,36 +116,34 @@ test('old v2 response without total keeps unknown total, never sums actions', as
   assert.equal((await workbenchApi.summary()).total, undefined)
 })
 test('navigation chooses business list plus action, not a unified document page', () => {
-  assert.deepEqual(todoDestination('bizExample', 'approve'), {
-    path: '/biz-examples',
+  assert.deepEqual(todoDestination('example', 'approve'), {
+    path: '/examples',
     query: { from: 'workbench', todo: 'approve' },
   })
   assert.throws(() => todoDestination('application', 'resubmit'))
   assert.throws(() => todoDestination('unknown', 'approve'))
 })
 test('one-shot handoff retains exact person ID and is consumed once', () => {
-  enqueueTodo('bizExample', 'approve', '9007199254740993', 4)
-  assert.deepEqual(consumeTodo('bizExample', '9007199254740993', 4).personParam, [
-    '9007199254740993',
-  ])
+  enqueueTodo('example', 'approve', '9007199254740993', 4)
+  assert.deepEqual(consumeTodo('example', '9007199254740993', 4).personParam, ['9007199254740993'])
   assert.equal(todoHandoff.value, undefined)
-  assert.equal(consumeTodo('bizExample', '9007199254740993', 4), undefined)
+  assert.equal(consumeTodo('example', '9007199254740993', 4), undefined)
 })
 test('handoff cannot cross account or workspace epoch', () => {
-  enqueueTodo('bizExample', 'approve', '51', 4)
-  assert.equal(consumeTodo('bizExample', '52', 4), undefined)
-  enqueueTodo('bizExample', 'approve', '51', 4)
-  assert.equal(consumeTodo('bizExample', '51', 5), undefined)
-  assert.throws(() => enqueueTodo('bizExample', 'approve', '1.5', 1))
+  enqueueTodo('example', 'approve', '51', 4)
+  assert.equal(consumeTodo('example', '52', 4), undefined)
+  enqueueTodo('example', 'approve', '51', 4)
+  assert.equal(consumeTodo('example', '51', 5), undefined)
+  assert.throws(() => enqueueTodo('example', 'approve', '1.5', 1))
 })
-test('positive display filter removes empty businesses and keeps only bizExample', () => {
+test('positive display filter removes empty businesses and keeps only example', () => {
   assert.deepEqual(
     positiveGroups([group(0)]).map(g => g.businessType),
     [],
   )
   assert.deepEqual(
     positiveGroups([group(2)]).map(g => g.businessType),
-    ['bizExample'],
+    ['example'],
   )
 })
 test('theme reminder avatar order is exact and reminders are gated on new server contract', async () => {
@@ -195,10 +193,7 @@ test('homepage and bell share the same store with dedupe, identity reset and bac
     assert.match(await fs.readFile(new URL(file, import.meta.url), 'utf8'), /useTodos/)
 })
 test('business lists retain personal action scope on paging and use server-bound people', async () => {
-  const text = await fs.readFile(
-    new URL('../src/views/BizExamplesView.vue', import.meta.url),
-    'utf8',
-  )
+  const text = await fs.readFile(new URL('../src/views/ExamplesView.vue', import.meta.url), 'utf8')
   assert.match(text, /personParam/)
   assert.match(text, /consumeTodo/)
   assert.match(text, /route\.query\.todo/)
@@ -215,11 +210,8 @@ test('accepted navigation is published only after route commitment and biz-examp
     'utf8',
   )
   assert.ok(nav.indexOf('await router.push') < nav.lastIndexOf('enqueueTodo('))
-  const view = await fs.readFile(
-    new URL('../src/views/BizExamplesView.vue', import.meta.url),
-    'utf8',
-  )
-  assert.match(view, /consumeTodo\('bizExample'/)
+  const view = await fs.readFile(new URL('../src/views/ExamplesView.vue', import.meta.url), 'utf8')
+  assert.match(view, /consumeTodo\('example'/)
   assert.match(view, /todoHandoff/)
   assert.doesNotMatch(view, /\/applications/)
 })

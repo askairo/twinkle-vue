@@ -8,7 +8,7 @@ const route = useRoute(),
   router = useWorkspaceRouter(),
   panel = ref<InstanceType<typeof DrawerPanel>>()
 function requestClose() {
-  void router.push({ path: '/biz-examples', query: route.query })
+  void router.push({ path: '/examples', query: route.query })
 }
 watch(
   () => route.path,

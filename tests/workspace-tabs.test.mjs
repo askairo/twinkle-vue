@@ -35,11 +35,11 @@ test('retired generation route and cached menu cannot restore a runtime entry', 
   assert.ok(workspaceMenus.some(isMenuGroup))
   assert.ok(!allowed.includes('/applications'))
   assert.ok(!allowed.includes('/workflow'))
-  assert.ok(allowed.includes('/biz-examples'))
+  assert.ok(allowed.includes('/examples'))
   // Skeleton titles empty until hydrate (Home 工作台 is sole FE-only exception)
   assert.equal(workspaceLeaves().find(m => m.path === '/')?.title, '工作台')
-  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.title, '')
-  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.shortTitle, undefined)
+  assert.equal(workspaceLeaves().find(m => m.path === '/examples')?.title, '')
+  assert.equal(workspaceLeaves().find(m => m.path === '/examples')?.shortTitle, undefined)
   assert.ok(
     workspaceMenus.some(
       node => isMenuGroup(node) && node.joinPath === 'files-group' && node.title === '',
@@ -97,8 +97,8 @@ test('one configurable limit includes pinned home and menu registry has unique s
   assert.equal(allowed[0], '/')
 })
 test('supplier subroutes share one tab; dict drill shares 字典管理; system resources have independent identities', () => {
-  assert.equal(menuKey('/biz-examples/9007199254740993/edit'), '/biz-examples')
-  assert.equal(menuKey('/biz-examples/new'), '/biz-examples')
+  assert.equal(menuKey('/examples/9007199254740993/edit'), '/examples')
+  assert.equal(menuKey('/examples/new'), '/examples')
   assert.equal(menuKey('/system/dict/data/42'), '/system/dict')
   assert.equal(menuKey('/system/dict'), '/system/dict')
   assert.equal(menuKey('/system/job/log'), '/system/job')
@@ -112,7 +112,7 @@ test('restore accepts only authorized static menu keys, never business URLs or v
       [
         '/system/user',
         '/system/user',
-        '/biz-examples/42/edit?q=Secret',
+        '/examples/42/edit?q=Secret',
         { title: 'Secret' },
         '/files',
         'https://external.invalid',
@@ -134,7 +134,7 @@ test('restore is bounded and reserves a slot for the current deep link', () => {
 test('FIFO evicts only the earliest ordinary opening, not home or an already open destination', () => {
   const keys = [
     '/',
-    '/biz-examples',
+    '/examples',
     '/definitions',
     '/memos',
     '/files',
@@ -142,7 +142,7 @@ test('FIFO evicts only the earliest ordinary opening, not home or an already ope
     '/system/user',
     '/system/role',
   ]
-  assert.equal(fifoVictim(keys, '/system/config'), '/biz-examples')
+  assert.equal(fifoVictim(keys, '/system/config'), '/examples')
   assert.equal(fifoVictim(keys, keys[2]), undefined)
   assert.equal(fifoVictim(keys.slice(0, 7), '/system/config'), undefined)
   assert.equal(
@@ -157,7 +157,7 @@ test('FIFO evicts only the earliest ordinary opening, not home or an already ope
         '/system/role',
         '/system/config',
       ],
-      '/biz-examples',
+      '/examples',
     ),
     '/workflow',
   )
@@ -175,23 +175,19 @@ test('closing current chooses most recently used surviving page, otherwise home'
 })
 
 test('closeTargets is relative to pivot and never closes pinned home', () => {
-  const keys = ['/', '/biz-examples', '/definitions', '/memos', '/files']
+  const keys = ['/', '/examples', '/definitions', '/memos', '/files']
   assert.deepEqual(closeTargets(keys, '/definitions', 'current'), ['/definitions'])
   assert.deepEqual(closeTargets(keys, '/', 'current'), [])
-  assert.deepEqual(closeTargets(keys, '/definitions', 'left'), ['/biz-examples'])
+  assert.deepEqual(closeTargets(keys, '/definitions', 'left'), ['/examples'])
   assert.deepEqual(closeTargets(keys, '/definitions', 'right'), ['/memos', '/files'])
-  assert.deepEqual(closeTargets(keys, '/definitions', 'others'), [
-    '/biz-examples',
-    '/memos',
-    '/files',
-  ])
+  assert.deepEqual(closeTargets(keys, '/definitions', 'others'), ['/examples', '/memos', '/files'])
   assert.deepEqual(closeTargets(keys, '/files', 'all'), [
-    '/biz-examples',
+    '/examples',
     '/definitions',
     '/memos',
     '/files',
   ])
-  assert.deepEqual(closeTargets(keys, '/biz-examples', 'left'), [])
+  assert.deepEqual(closeTargets(keys, '/examples', 'left'), [])
   assert.deepEqual(closeTargets(keys, 'missing', 'right'), [])
 })
 
@@ -261,7 +257,7 @@ test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active ra
 test('hydrate overlays titles from getRouters by perms then path/joinPath', () => {
   // B26 seed: top-level menu_name=short_name for 示例/文件/组织
   const routers = [
-    { path: 'biz-examples', perms: 'bizExample:list', meta: { title: '示例', shortTitle: '示例' } },
+    { path: 'examples', perms: 'example:list', meta: { title: '示例', shortTitle: '示例' } },
     {
       path: 'workflow-group',
       meta: { title: '流程', shortTitle: '流程' },
@@ -337,8 +333,8 @@ test('hydrate overlays titles from getRouters by perms then path/joinPath', () =
   ]
   const unmatched = hydrateWorkspaceMenus(routers)
   assert.deepEqual(unmatched, [])
-  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.title, '示例')
-  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.shortTitle, '示例')
+  assert.equal(workspaceLeaves().find(m => m.path === '/examples')?.title, '示例')
+  assert.equal(workspaceLeaves().find(m => m.path === '/examples')?.shortTitle, '示例')
   assert.equal(workspaceLeaves().find(m => m.path === '/exports')?.title, '导出中心')
   assert.equal(workspaceLeaves().find(m => m.path === '/system/user')?.title, '人员管理')
   assert.equal(workspaceLeaves().find(m => m.path === '/system/job')?.shortTitle, '任务')

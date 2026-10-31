@@ -8,7 +8,7 @@ export function todoBadge(total: number | undefined) {
       : String(total)
     : ''
 }
-export const businessLabels = { bizExample: '业务功能示例' } as Record<BusinessType, string>
+export const businessLabels = { example: '业务功能示例' } as Record<BusinessType, string>
 export const actionLabels = { approve: '待我审批', resubmit: '退回待修改' }
 export const todoHandoff = shallowRef<{
   businessType: BusinessType
@@ -19,9 +19,9 @@ export const todoHandoff = shallowRef<{
 }>()
 let nonce = 0
 export function todoDestination(type: BusinessType, action: TodoAction) {
-  if (type !== 'bizExample' || !['approve', 'resubmit'].includes(action))
+  if (type !== 'example' || !['approve', 'resubmit'].includes(action))
     throw new Error('待办入口无效')
-  return { path: '/biz-examples', query: { from: 'workbench', todo: action } }
+  return { path: '/examples', query: { from: 'workbench', todo: action } }
 }
 export function enqueueTodo(type: BusinessType, action: TodoAction, person: string, epoch: number) {
   if (!/^[1-9]\d{0,18}$/.test(person)) throw new Error('当前用户身份无效')
@@ -37,10 +37,10 @@ export function consumeTodo(type: BusinessType, person: string, epoch: number) {
   todoHandoff.value = undefined
   return value
 }
-/** Keep only positive bizExample actions; defensively drop any retired application sample still returned by older backends. */
+/** Keep only positive example actions; defensively drop any retired application sample still returned by older backends. */
 export function positiveGroups(groups: TodoGroup[]) {
   return groups
-    .filter(group => group.businessType === 'bizExample')
+    .filter(group => group.businessType === 'example')
     .map(group => ({
       ...group,
       actions: group.actions.filter(item => Number.isSafeInteger(item.count) && item.count > 0),

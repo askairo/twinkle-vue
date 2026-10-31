@@ -3,20 +3,20 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { Pencil, Send, Check, X, RefreshCw, Trash2, FileText } from '@lucide/vue'
 import {
-  bizExamplesApi,
-  type BizExample,
-  type BizExampleApproval,
-  type BizExampleAttachment,
-} from '../api/bizExamples'
+  examplesApi,
+  type Example,
+  type ExampleApproval,
+  type ExampleAttachment,
+} from '../api/examples'
 import {
   operationLogApi,
   BIZ_EXAMPLE_OPERATE_LOG_MODEL,
   type BizOperationLog,
 } from '../api/operationLog'
 import { download } from '../api/files'
-import { editable, bizExampleStates, bizExampleTime } from '../features/bizexample/model'
-import { useBizExampleWorkspace } from '../features/bizexample/workspace'
-import BizExampleWorkflowStrip from '../features/bizexample/BizExampleWorkflowStrip.vue'
+import { editable, exampleStates, exampleTime } from '../features/example/model'
+import { useExampleWorkspace } from '../features/example/workspace'
+import ExampleWorkflowStrip from '../features/example/ExampleWorkflowStrip.vue'
 import CopyButton from '../components/CopyButton.vue'
 import {
   useWorkspaceRouter,
@@ -27,9 +27,9 @@ import { useSession } from '../stores/session'
 const session = useSession(),
   route = useRoute(),
   router = useWorkspaceRouter(),
-  workspace = useBizExampleWorkspace()
-const row = ref<BizExample>(),
-  flow = ref<BizExampleApproval>(),
+  workspace = useExampleWorkspace()
+const row = ref<Example>(),
+  flow = ref<ExampleApproval>(),
   loading = ref(false),
   acting = ref(false),
   error = ref(''),
@@ -49,7 +49,7 @@ const id = computed(() => String(route.params.id)),
 const records = computed(() => (flow.value?.records || []).flatMap(group => group.records || []))
 const statusLabel = computed(() =>
   row.value
-    ? bizExampleStates[row.value.approvalStatus as keyof typeof bizExampleStates] ||
+    ? exampleStates[row.value.approvalStatus as keyof typeof exampleStates] ||
       row.value.approvalStatus
     : '',
 )
@@ -60,7 +60,7 @@ useWorkspaceState(() => ({
 }))
 let controller: AbortController | undefined
 function closePanel() {
-  void router.push({ path: '/biz-examples', query: route.query })
+  void router.push({ path: '/examples', query: route.query })
 }
 async function load() {
   controller?.abort()
@@ -75,8 +75,8 @@ async function load() {
   approvalMode.value = false
   try {
     const [details, approval, logs] = await Promise.all([
-      bizExamplesApi.detail(id.value, current.signal),
-      bizExamplesApi.approval(id.value, current.signal),
+      examplesApi.detail(id.value, current.signal),
+      examplesApi.approval(id.value, current.signal),
       operationLogApi.list(BIZ_EXAMPLE_OPERATE_LOG_MODEL, id.value, current.signal).catch(cause => {
         if (!current.signal.aborted)
           oplogError.value = cause instanceof Error ? cause.message : '读取操作日志失败'
@@ -128,7 +128,7 @@ async function submit() {
   error.value = ''
   const current = controller
   try {
-    await bizExamplesApi.submit(id.value, current?.signal)
+    await examplesApi.submit(id.value, current?.signal)
     notice.value = '已提交审批。'
     await load()
     await workspace.refresh()
@@ -143,7 +143,7 @@ async function remove() {
   acting.value = true
   error.value = ''
   try {
-    await bizExamplesApi.remove(id.value)
+    await examplesApi.remove(id.value)
     await workspace.refresh()
     acting.value = false
     closePanel()
@@ -153,7 +153,7 @@ async function remove() {
     acting.value = false
   }
 }
-async function downloadFile(file: BizExampleAttachment) {
+async function downloadFile(file: ExampleAttachment) {
   try {
     const blob = await download(file.fileId),
       url = URL.createObjectURL(blob)
@@ -186,7 +186,7 @@ async function approve() {
   formError.value = ''
   const current = controller
   try {
-    await bizExamplesApi.approve(
+    await examplesApi.approve(
       id.value,
       { taskId: flow.value.currentTaskId, state: state.value, remark: remark.value.trim() },
       current?.signal,
@@ -263,7 +263,7 @@ onBeforeUnmount(() => controller?.abort())
           /></span>
           <span v-if="row">申请人：{{ row.applicantName }}</span>
           <span v-if="row?.createTime" :title="row.createTime"
-            >创建：{{ bizExampleTime(row.createTime) }}</span
+            >创建：{{ exampleTime(row.createTime) }}</span
           >
         </div>
       </div>
@@ -286,7 +286,7 @@ onBeforeUnmount(() => controller?.abort())
         </button>
       </div>
     </header>
-    <BizExampleWorkflowStrip
+    <ExampleWorkflowStrip
       v-if="row && flow"
       :progress="flow.progress"
       :draft="row.approvalStatus === 'draft'"
@@ -404,7 +404,7 @@ onBeforeUnmount(() => controller?.abort())
               </div>
               <div>
                 <dt>最近修改</dt>
-                <dd :title="row.updateTime">{{ bizExampleTime(row.updateTime) }}</dd>
+                <dd :title="row.updateTime">{{ exampleTime(row.updateTime) }}</dd>
               </div>
               <div class="is-wide">
                 <dt>地址</dt>
@@ -454,7 +454,7 @@ onBeforeUnmount(() => controller?.abort())
               <li v-for="file in row.qualifications" :key="file.fileId" class="supplier-file-item">
                 <FileText :size="15" class="shrink-0" /><span>{{ file.fileName }}</span
                 ><button
-                  v-if="session.can('bizExample:download')"
+                  v-if="session.can('example:download')"
                   class="supplier-text-button shrink-0"
                   @click="downloadFile(file)"
                 >
@@ -493,7 +493,7 @@ onBeforeUnmount(() => controller?.abort())
                 <tr v-for="(record, index) in records" :key="index">
                   <td>{{ record.taskDefName || '—' }}</td>
                   <td>{{ record.approvedName || record.approvedBy || '—' }}</td>
-                  <td :title="record.approvedTime">{{ bizExampleTime(record.approvedTime) }}</td>
+                  <td :title="record.approvedTime">{{ exampleTime(record.approvedTime) }}</td>
                   <td>
                     <span
                       class="supplier-status"
@@ -560,7 +560,7 @@ onBeforeUnmount(() => controller?.abort())
               </thead>
               <tbody>
                 <tr v-for="(log, index) in oplogs" :key="index">
-                  <td :title="log.operateTime">{{ bizExampleTime(log.operateTime) }}</td>
+                  <td :title="log.operateTime">{{ exampleTime(log.operateTime) }}</td>
                   <td>{{ log.operatorName || log.operator || '—' }}</td>
                   <td class="supplier-record-remark" style="white-space: pre-wrap">
                     {{ log.content || '—' }}
@@ -585,7 +585,7 @@ onBeforeUnmount(() => controller?.abort())
         </template>
         <template v-else>
           <button
-            v-if="canEdit && row?.approvalStatus === 'draft' && session.can('bizExample:remove')"
+            v-if="canEdit && row?.approvalStatus === 'draft' && session.can('example:remove')"
             class="button-link button-danger"
             :disabled="acting || loading"
             @click="remove"
@@ -593,13 +593,13 @@ onBeforeUnmount(() => controller?.abort())
             <Trash2 :size="14" />删除草稿
           </button>
           <RouterLink
-            v-if="canEdit && session.can('bizExample:edit')"
-            :to="{ path: `/biz-examples/${id}/edit`, query: route.query }"
+            v-if="canEdit && session.can('example:edit')"
+            :to="{ path: `/examples/${id}/edit`, query: route.query }"
             class="button-secondary"
             ><Pencil :size="14" />编辑</RouterLink
           >
           <button
-            v-if="canEdit && session.can('bizExample:submit')"
+            v-if="canEdit && session.can('example:submit')"
             class="button"
             :disabled="acting || loading"
             @click="submit"

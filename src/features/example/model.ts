@@ -1,14 +1,14 @@
 import { randomId } from '../../components/randomId'
-import type { BizExample, BizExampleContact, BizExampleInput } from '../../api/bizExamples'
+import type { Example, ExampleContact, ExampleInput } from '../../api/examples'
 
-export const bizExampleStates = {
+export const exampleStates = {
   draft: '草稿',
   in_review: '审批中',
   returned: '已退回',
   approved: '已通过',
 } as const
 export function editable(
-  row: Pick<BizExample, 'approvalStatus' | 'applicantId'>,
+  row: Pick<Example, 'approvalStatus' | 'applicantId'>,
   userId?: string | number,
 ) {
   return (
@@ -17,7 +17,7 @@ export function editable(
     ['draft', 'returned'].includes(row.approvalStatus)
   )
 }
-export function bizExampleInput(row?: BizExample): BizExampleInput {
+export function exampleInput(row?: Example): ExampleInput {
   return {
     createRequestKey: row ? undefined : randomId(),
     bizExampleName: row?.bizExampleName || '',
@@ -30,7 +30,7 @@ export function bizExampleInput(row?: BizExample): BizExampleInput {
     qualificationFileIds: (row?.qualifications || []).map(file => file.fileId),
   }
 }
-export function normalizeBizExample(input: BizExampleInput): BizExampleInput {
+export function normalizeExample(input: ExampleInput): ExampleInput {
   const clean = (value?: string) => (value || '').trim()
   return {
     ...input,
@@ -52,7 +52,7 @@ export function normalizeBizExample(input: BizExampleInput): BizExampleInput {
       ),
   }
 }
-export function validationMessage(input: BizExampleInput, submitting: boolean): string {
+export function validationMessage(input: ExampleInput, submitting: boolean): string {
   if (!input.bizExampleName) return '请填写名称。'
   if (input.creditCode && !/^[0-9A-Z]{18}$/.test(input.creditCode))
     return '外部识别码须为18位字母或数字，没有此代码可留空。'
@@ -69,7 +69,7 @@ export function validationMessage(input: BizExampleInput, submitting: boolean): 
   return ''
 }
 // Compact the supplied wall-clock value only; never invent a timezone for engine history.
-export function bizExampleTime(value?: string) {
+export function exampleTime(value?: string) {
   return value
     ? value.replace(
         /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/,
@@ -77,6 +77,6 @@ export function bizExampleTime(value?: string) {
       )
     : '—'
 }
-export function newContact(): BizExampleContact {
+export function newContact(): ExampleContact {
   return { name: '', phone: '', email: '', position: '', primaryContact: false }
 }

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 const root = path.resolve(import.meta.dirname, '..'),
-  out = path.join(root, '.twinkle/bizexample-drawer-browser')
+  out = path.join(root, '.twinkle/example-drawer-browser')
 await fs.mkdir(out, { recursive: true })
 const server = await createServer({
   root,
@@ -146,10 +146,10 @@ try {
           user: { userId: '42', userName: 'fixture_owner', nickName: 'Synthetic owner' },
           permissions,
         }
-      else if (p === '/api/getRouters') json = { code: 200, data: [{ path: '/biz-examples' }] }
+      else if (p === '/api/getRouters') json = { code: 200, data: [{ path: '/examples' }] }
       else if (p === '/api/captchaImage') json = { code: 200, captchaEnabled: false }
       else if (p === '/api/system/dept/list') json = { code: 200, data: [] }
-      else if (p === '/api/biz/biz-examples/tabs') {
+      else if (p === '/api/examples/tabs') {
         const filtered = rows.filter(
           row =>
             !url.searchParams.get('keyword') ||
@@ -162,8 +162,8 @@ try {
             count: filtered.filter(row => row.approvalStatus === status).length,
           })),
         }
-      } else if (p === '/api/biz/biz-examples/duplicate-name') json = { code: 200, data: false }
-      else if (p === '/api/biz/biz-examples' && m === 'GET') {
+      } else if (p === '/api/examples/duplicate-name') json = { code: 200, data: false }
+      else if (p === '/api/examples' && m === 'GET') {
         const filtered = rows.filter(
           row =>
             (!url.searchParams.get('keyword') ||
@@ -180,7 +180,7 @@ try {
             .map(row => ({ ...row, contacts: [] })),
           total: filtered.length,
         }
-      } else if (p.startsWith('/api/biz/biz-examples/')) {
+      } else if (p.startsWith('/api/examples/')) {
         const parts = p.split('/'),
           id = parts[4],
           row = rows.find(row => row.id === id)
@@ -225,7 +225,7 @@ try {
   )
   const page = await context.newPage()
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('http://127.0.0.1:5178/biz-examples')
+  await page.goto('http://127.0.0.1:5178/examples')
   await page.locator('.supplier-main-table tbody tr').nth(29).waitFor()
   const dimensions = await page.evaluate(() => {
     const table = document.querySelector('[data-supplier-table-scroll]').getBoundingClientRect(),
@@ -301,13 +301,11 @@ try {
     el.scrollTop = 120
   })
   const before = await page.locator('[data-supplier-table-scroll]').evaluate(el => el.scrollTop),
-    lists = calls.filter(
-      call => call.path === '/api/biz/biz-examples' && call.method === 'GET',
-    ).length
+    lists = calls.filter(call => call.path === '/api/examples' && call.method === 'GET').length
   await page.getByRole('link', { name: draft.bizExampleName, exact: true }).click()
   await page.getByRole('dialog', { name: '业务单据详情', exact: true }).waitFor()
   await page.getByRole('heading', { name: draft.bizExampleName, exact: true }).waitFor()
-  assert.equal(await page.locator('[data-bizexample-workspace]').count(), 1)
+  assert.equal(await page.locator('[data-example-workspace]').count(), 1)
   assert.ok(
     await page
       .getByRole('dialog')
@@ -334,7 +332,7 @@ try {
     before,
   )
   assert.equal(
-    calls.filter(call => call.path === '/api/biz/biz-examples' && call.method === 'GET').length,
+    calls.filter(call => call.path === '/api/examples' && call.method === 'GET').length,
     lists,
   )
   assert.ok(await page.evaluate(() => document.activeElement.tagName === 'A'))
@@ -389,7 +387,7 @@ try {
   mark(
     'fixed drawer chrome, compact horizontal progress/history table, inline approval (no center dialog), successful mutation refreshes list/status counts',
   )
-  await page.goto(`http://127.0.0.1:5178/biz-examples/${draft.id}/edit?q=Fixture&page=2&size=20`)
+  await page.goto(`http://127.0.0.1:5178/examples/${draft.id}/edit?q=Fixture&page=2&size=20`)
   await page.getByLabel('简称', { exact: true }).waitFor()
   await page.getByLabel('简称', { exact: true }).fill('Unsaved edit')
   page.once('dialog', dialog => dialog.dismiss())
@@ -413,7 +411,7 @@ try {
   while (!releaseUpdate) await new Promise(resolve => setTimeout(resolve, 10))
   releaseUpdate()
   holdUpdate = false
-  await page.waitForURL(new RegExp('/biz-examples/' + draft.id + '\\?'))
+  await page.waitForURL(new RegExp('/examples/' + draft.id + '\\?'))
   await page.getByRole('heading', { name: draft.bizExampleName, exact: true }).waitFor()
   assert.equal(new URL(page.url()).searchParams.get('page'), '2')
   await page.getByRole('button', { name: '关闭工作窗口', exact: true }).click()
@@ -423,7 +421,7 @@ try {
   mark(
     'deep edit URLs remain drawers, dirty Escape is cancellable, 409 preserves input, busy save cannot close and successful save retains query/page size',
   )
-  await page.goto('http://127.0.0.1:5178/biz-examples')
+  await page.goto('http://127.0.0.1:5178/examples')
   await page.locator('.supplier-main-table tbody tr').nth(29).waitFor()
   delayDetail = true
   await page.getByRole('link', { name: pending.bizExampleName, exact: true }).click()
@@ -471,7 +469,7 @@ try {
   )
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('http://127.0.0.1:5178/biz-examples/' + draft.id)
+  await page.goto('http://127.0.0.1:5178/examples/' + draft.id)
   await page.getByRole('heading', { name: draft.bizExampleName, exact: true }).waitFor()
   assert.equal(
     await page.getByRole('dialog').evaluate(el => getComputedStyle(el).animationName),
@@ -494,7 +492,7 @@ try {
   mark(
     'workspace drawer protects content focus while allowing global tabs/navigation and honors reduced motion',
   )
-  await page.goto('http://127.0.0.1:5178/biz-examples/unknown')
+  await page.goto('http://127.0.0.1:5178/examples/unknown')
   await page
     .getByRole('dialog')
     .getByRole('alert')
@@ -506,11 +504,11 @@ try {
   )
   await page.getByRole('button', { name: '关闭工作窗口', exact: true }).click()
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
-  permissions = ['bizExample:list', 'bizExample:query']
+  permissions = ['example:list', 'example:query']
   await page.reload()
   await page.locator('.supplier-main-table tbody tr').nth(29).waitFor()
   assert.equal(await page.getByRole('link', { name: '新建', exact: true }).count(), 0)
-  await page.goto('http://127.0.0.1:5178/biz-examples/new')
+  await page.goto('http://127.0.0.1:5178/examples/new')
   await page.getByRole('dialog').getByRole('alert').filter({ hasText: '没有新建权限' }).waitFor()
   assert.equal(await page.getByRole('button', { name: '保存草稿', exact: true }).count(), 0)
   await page.keyboard.press('Escape')

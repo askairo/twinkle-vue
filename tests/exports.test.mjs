@@ -5,7 +5,7 @@ import ts from 'typescript'
 const folder = new URL('../.twinkle/export-unit/', import.meta.url)
 await fs.mkdir(folder, { recursive: true })
 for (const [source, target] of [
-  ['../src/features/bizexample/export.ts', 'filter.mjs'],
+  ['../src/features/example/export.ts', 'filter.mjs'],
   ['../src/api/reports.ts', 'reports.mjs'],
 ]) {
   let code = ts.transpileModule(await fs.readFile(new URL(source, import.meta.url), 'utf8'), {

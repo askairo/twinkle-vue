@@ -38,7 +38,7 @@ import WorkspacePage from '../features/workspace/WorkspacePage.vue'
 import WorkspaceTabs from '../features/workspace/WorkspaceTabs.vue'
 import WorkspaceOutletFallback from '../features/workspace/WorkspaceOutletFallback.vue'
 import {
-  hasBizExampleMenu,
+  hasExampleMenu,
   isMenuGroup,
   MAX_WORKSPACE_TABS,
   menuKey,
@@ -97,7 +97,7 @@ function ensureDesktopRailCollapsed(): boolean {
 function leafAllowed(menu: WorkspaceMenuLeaf) {
   return (
     (!menu.permission || session.can(menu.permission)) &&
-    (!menu.bizExample || hasBizExampleMenu(session.menus)) &&
+    (!menu.example || hasExampleMenu(session.menus)) &&
     (!menu.reports || session.exportsEnabled)
   )
 }

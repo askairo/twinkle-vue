@@ -92,7 +92,7 @@ try {
         }
       else if (p === '/common/report/capabilities')
         json = { code: 404, msg: 'Unavailable in this legacy-contract fixture' }
-      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/biz-examples' }] }
+      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/examples' }] }
       else if (p === '/system/dept/list')
         json = {
           code: 200,
@@ -117,7 +117,7 @@ try {
             releaseChoice = resolve
           })
         json = { code: 200, data: data.slice(0, 2) }
-      } else if (p === '/biz/biz-examples/tabs')
+      } else if (p === '/examples/tabs')
         json = {
           code: 200,
           data: [
@@ -129,7 +129,7 @@ try {
             },
           ],
         }
-      else if (p.endsWith('/list') || p === '/biz/biz-examples') {
+      else if (p.endsWith('/list') || p === '/examples') {
         if (holdPost && p === '/system/post/list' && query.pageNum === '2')
           await new Promise(resolve => {
             releasePost = resolve
@@ -218,7 +218,7 @@ try {
     'paging and size changes retain submitted search instead of silently applying unfinished input',
   )
   for (const [url, endpoint] of [
-    ['/biz-examples', '/biz/biz-examples'],
+    ['/examples', '/examples'],
     ['/definitions', '/processDefinition/list'],
   ]) {
     await page.goto('http://127.0.0.1:5178' + url)
@@ -248,17 +248,17 @@ try {
     )
   }
   mark(
-    'biz-examples and process definitions use actual server paging, including records beyond old first-100 cap',
+    'examples and process definitions use actual server paging, including records beyond old first-100 cap',
   )
-  await page.goto('http://127.0.0.1:5178/biz-examples?q=Keep&status=draft&page=2&size=20')
+  await page.goto('http://127.0.0.1:5178/examples?q=Keep&status=draft&page=2&size=20')
   await ready()
   assert.equal(await size().inputValue(), '20')
   await size().selectOption('10')
   await ready()
-  assert.equal((await latest('/biz/biz-examples')).query.pageNum, '1')
-  assert.equal((await latest('/biz/biz-examples')).query.pageSize, '10')
-  assert.equal((await latest('/biz/biz-examples')).query.keyword, 'Keep')
-  assert.equal((await latest('/biz/biz-examples')).query.status, 'draft')
+  assert.equal((await latest('/examples')).query.pageNum, '1')
+  assert.equal((await latest('/examples')).query.pageSize, '10')
+  assert.equal((await latest('/examples')).query.keyword, 'Keep')
+  assert.equal((await latest('/examples')).query.status, 'draft')
   assert.equal(new URL(page.url()).searchParams.get('size'), '10')
   assert.equal(new URL(page.url()).searchParams.get('page'), null)
   styles.push(
@@ -381,7 +381,7 @@ try {
   const skins = []
   for (const [url, title] of [
     ['/system/user', '人员管理'],
-    ['/biz-examples', '业务功能示例'],
+    ['/examples', '业务功能示例'],
     ['/definitions', '流程定义'],
     ['/files', '文件存储'],
     ['/workflow', '审批查询'],
@@ -389,7 +389,7 @@ try {
   ]) {
     await page.goto('http://127.0.0.1:5178' + url)
     await page.getByRole('heading', { name: title, exact: true }).waitFor()
-    if (['/system/user', '/biz-examples', '/definitions'].includes(url)) await ready()
+    if (['/system/user', '/examples', '/definitions'].includes(url)) await ready()
     assert.ok((await page.locator('#main').boundingBox()).width >= 1390)
     assert.equal(
       await page.getByRole('button', { name: '打开导航', exact: true }).isVisible(),

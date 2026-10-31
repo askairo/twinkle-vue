@@ -103,12 +103,12 @@ try {
         }
       else if (p === '/common/report/capabilities')
         json = { code: 404, msg: 'Unavailable in this legacy-contract fixture' }
-      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/biz-examples' }] }
-      else if (p === '/biz/biz-examples') json = { code: 200, rows: [supplier], total: 1 }
-      else if (p === '/biz/biz-examples/tabs')
+      else if (p === '/getRouters') json = { code: 200, data: [{ path: '/examples' }] }
+      else if (p === '/examples') json = { code: 200, rows: [supplier], total: 1 }
+      else if (p === '/examples/tabs')
         json = { code: 200, data: [{ status: supplier.approvalStatus, count: 1 }] }
-      else if (p === '/biz/biz-examples/' + id) json = { code: 200, data: supplier }
-      else if (p === '/biz/biz-examples/' + id + '/approval')
+      else if (p === '/examples/' + id) json = { code: 200, data: supplier }
+      else if (p === '/examples/' + id + '/approval')
         json = {
           code: 200,
           data: {
@@ -155,7 +155,7 @@ try {
     items = progress.locator('.workflow-progress-item')
   async function open(state) {
     mode = state
-    await page.goto('http://127.0.0.1:5178/biz-examples/' + id)
+    await page.goto('http://127.0.0.1:5178/examples/' + id)
     await items.first().waitFor()
     await page
       .getByRole('dialog', { name: '业务单据详情', exact: true })
@@ -276,7 +276,7 @@ try {
     'skipped/unknown/repeated/future nodes and long names all survive on mobile without document or strip overflow',
   )
   await page.setViewportSize({ width: 1440, height: 1000 })
-  mark('application product surface removed; progress contracts covered via biz-examples above')
+  mark('application product surface removed; progress contracts covered via examples above')
   await page.goto('http://127.0.0.1:5178/workflow')
   await page.getByLabel('业务模型', { exact: true }).fill('synthetic')
   await page.getByLabel('业务 ID', { exact: true }).fill('2')

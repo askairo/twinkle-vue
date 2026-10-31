@@ -122,7 +122,7 @@ test('todo adapter keeps v2 array and overlapping action total, never replacing 
     msg: '成功',
     data: [
       {
-        businessType: 'bizExample',
+        businessType: 'example',
         businessName: '业务功能示例',
         actions: [
           { action: 'approve', label: '待我审批', count: 1 },

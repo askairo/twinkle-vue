@@ -7,7 +7,7 @@ test('shared controls have one skin source; supplier styles cannot redefine base
     [
       'src/ui.css',
       'src/style.css',
-      'src/features/bizexample/bizexample.css',
+      'src/features/example/example.css',
       'src/components/PaginationBar.vue',
     ].map(read),
   )
@@ -31,10 +31,7 @@ test('shared controls have one skin source; supplier styles cannot redefine base
   assert.match(pager, /class="icon-button pagination-button"/)
 })
 test('all business editors delegate modal behavior to the shared right drawer', async () => {
-  for (const file of [
-    'src/views/SystemListView.vue',
-    'src/features/bizexample/BizExampleDrawer.vue',
-  ]) {
+  for (const file of ['src/views/SystemListView.vue', 'src/features/example/ExampleDrawer.vue']) {
     const source = await read(file)
     assert.match(source, /<DrawerPanel/)
     assert.doesNotMatch(source, /<dialog/)
@@ -54,7 +51,7 @@ test('every business page shares the full-width shell instead of supplier-only d
   assert.doesNotMatch(router, /denseWorkspace/)
   for (const view of [
     'SystemList',
-    'BizExamples',
+    'Examples',
     'Definitions',
     'Files',
     'Workflow',
@@ -73,9 +70,9 @@ test('every business page shares the full-width shell instead of supplier-only d
 test('biz detail drawer uses shared focused IA: no process aside, dual log tabs, shared field grid', async () => {
   const [detail, strip, supplier] = await Promise.all(
     [
-      'src/views/BizExampleDetailView.vue',
-      'src/features/bizexample/BizExampleWorkflowStrip.vue',
-      'src/features/bizexample/bizexample.css',
+      'src/views/ExampleDetailView.vue',
+      'src/features/example/ExampleWorkflowStrip.vue',
+      'src/features/example/example.css',
     ].map(read),
   )
   assert.match(detail, /detail-field-grid/)
@@ -98,10 +95,10 @@ test('workspace create drawer paints slot: resting transform, frame flex fill, s
   assert.match(drawer, /await nextTick\(\);if\(!dialog\.value\?\.isConnected\)return/)
   assert.match(drawer, /void dialog\.value\.offsetWidth/)
   // Create path still uses shared DrawerPanel — no biz-example private paint patch
-  const edit = await read('src/views/BizExampleEditView.vue')
+  const edit = await read('src/views/ExampleEditView.vue')
   // Create path still uses shared DrawerPanel — no biz-example private paint/visibility patch
   assert.doesNotMatch(edit, /visibility:\s*hidden|opacity:\s*0/)
-  const supplier = await read('src/features/bizexample/bizexample.css')
+  const supplier = await read('src/features/example/example.css')
   assert.doesNotMatch(
     supplier,
     /side-panel-frame|workspace-drawer-shade|ui-panel-enter|translateX\(105%\)/,
@@ -112,8 +109,8 @@ test('create path ids use shared randomId fallback (no bare crypto.randomUUID in
   const [helper, model, edit] = await Promise.all(
     [
       'src/components/randomId.ts',
-      'src/features/bizexample/model.ts',
-      'src/views/BizExampleEditView.vue',
+      'src/features/example/model.ts',
+      'src/views/ExampleEditView.vue',
     ].map(read),
   )
   assert.match(helper, /getRandomValues/)

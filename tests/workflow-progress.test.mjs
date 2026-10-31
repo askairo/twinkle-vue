@@ -78,7 +78,7 @@ test('fixed-template plan never invents a task, assignee, completion, time or hi
 test('supplier/query share one progress skin and render every node plus only intervening arrows', async () => {
   const read = file => fs.readFile(new URL('../' + file, import.meta.url), 'utf8')
   for (const file of [
-    'src/features/bizexample/BizExampleWorkflowStrip.vue',
+    'src/features/example/ExampleWorkflowStrip.vue',
     'src/views/WorkflowView.vue',
   ])
     assert.match(await read(file), /<WorkflowProgress/)

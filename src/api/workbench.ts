@@ -1,5 +1,5 @@
 import { request, ApiError, type ApiResult } from './client'
-export type BusinessType = 'bizExample'
+export type BusinessType = 'example'
 export type TodoAction = 'approve' | 'resubmit'
 export interface TodoItem {
   action: TodoAction
@@ -19,7 +19,7 @@ function validate(data: TodoGroup[] | undefined): TodoGroup[] {
   for (const group of data) {
     if (
       !group ||
-      group.businessType !== 'bizExample' ||
+      group.businessType !== 'example' ||
       businesses.has(group.businessType) ||
       !Array.isArray(group.actions) ||
       !group.actions.length

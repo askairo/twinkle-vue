@@ -2,13 +2,13 @@ import { request, ApiError } from './client'
 import type { ApprovalParticipant } from './approval'
 import type { WorkflowStep } from './workflowProgress'
 
-export interface BizExampleAttachment {
+export interface ExampleAttachment {
   id?: string
   fileId: string
   fileName: string
   contentType?: string
 }
-export interface BizExampleContact {
+export interface ExampleContact {
   id?: string
   name?: string
   phone?: string
@@ -16,7 +16,7 @@ export interface BizExampleContact {
   position?: string
   primaryContact: boolean
 }
-export interface BizExample {
+export interface Example {
   id: string
   bizExampleCode: string
   bizExampleName: string
@@ -30,10 +30,10 @@ export interface BizExample {
   revision: number
   createTime?: string
   updateTime?: string
-  contacts: BizExampleContact[]
-  qualifications?: BizExampleAttachment[]
+  contacts: ExampleContact[]
+  qualifications?: ExampleAttachment[]
 }
-export interface BizExampleInput {
+export interface ExampleInput {
   createRequestKey?: string
   bizExampleName: string
   shortName: string
@@ -41,10 +41,10 @@ export interface BizExampleInput {
   address: string
   remark: string
   revision?: number
-  contacts: BizExampleContact[]
+  contacts: ExampleContact[]
   qualificationFileIds?: string[]
 }
-export interface BizExampleQuery {
+export interface ExampleQuery {
   todo?: string
   personParam?: string[]
   keyword?: string
@@ -54,8 +54,8 @@ export interface BizExampleQuery {
   createdFrom?: string
   createdTo?: string
 }
-export type BizExampleStep = WorkflowStep
-export interface BizExampleRecord {
+export type ExampleStep = WorkflowStep
+export interface ExampleRecord {
   taskDefName?: string
   approvedName?: string
   approvedBy?: string
@@ -63,14 +63,14 @@ export interface BizExampleRecord {
   remark?: string
   state?: number
 }
-export interface BizExampleApproval {
-  progress: BizExampleStep[]
+export interface ExampleApproval {
+  progress: ExampleStep[]
   tasks: ApprovalParticipant[]
-  records: { records?: BizExampleRecord[] }[]
+  records: { records?: ExampleRecord[] }[]
   currentTaskId?: string
   canApprove: boolean
 }
-const base = '/biz/biz-examples'
+const base = '/examples'
 function required<T>(data: T | undefined): T {
   if (data === undefined) throw new ApiError('业务服务返回数据不完整，请刷新重试。', 502)
   return data
@@ -80,8 +80,8 @@ async function mutation<T>(operation: Promise<T>): Promise<T> {
   window.dispatchEvent(new Event('twinkle:workbench-changed'))
   return result
 }
-export const bizExamplesApi = {
-  export: async (query: BizExampleQuery, signal?: AbortSignal) =>
+export const examplesApi = {
+  export: async (query: ExampleQuery, signal?: AbortSignal) =>
     required(
       (
         await request<string>(`${base}/export`, {
@@ -97,9 +97,9 @@ export const bizExamplesApi = {
         })
       ).data,
     ),
-  list: (query: BizExampleQuery, signal?: AbortSignal) =>
-    request<BizExample>(base, { query: { ...query }, signal }),
-  counts: async (query: BizExampleQuery, signal?: AbortSignal) =>
+  list: (query: ExampleQuery, signal?: AbortSignal) =>
+    request<Example>(base, { query: { ...query }, signal }),
+  counts: async (query: ExampleQuery, signal?: AbortSignal) =>
     required(
       (
         await request<{ status: string; count: number }[]>(`${base}/tabs`, {
@@ -109,18 +109,18 @@ export const bizExamplesApi = {
       ).data,
     ),
   detail: async (id: string, signal?: AbortSignal) =>
-    required((await request<BizExample>(`${base}/${encodeURIComponent(id)}`, { signal })).data),
+    required((await request<Example>(`${base}/${encodeURIComponent(id)}`, { signal })).data),
   approval: async (id: string, signal?: AbortSignal) =>
     required(
-      (await request<BizExampleApproval>(`${base}/${encodeURIComponent(id)}/approval`, { signal }))
+      (await request<ExampleApproval>(`${base}/${encodeURIComponent(id)}/approval`, { signal }))
         .data,
     ),
-  create: async (body: BizExampleInput, submit: boolean, signal?: AbortSignal) =>
+  create: async (body: ExampleInput, submit: boolean, signal?: AbortSignal) =>
     required(
       (await mutation(request<string>(base, { method: 'POST', query: { submit }, body, signal })))
         .data,
     ),
-  update: (id: string, body: BizExampleInput, submit: boolean, signal?: AbortSignal) =>
+  update: (id: string, body: ExampleInput, submit: boolean, signal?: AbortSignal) =>
     mutation(
       request(`${base}/${encodeURIComponent(id)}`, {
         method: 'PUT',

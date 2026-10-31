@@ -2,10 +2,10 @@
 import { nextTick, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { Plus, RefreshCw, Search, Download } from '@lucide/vue'
-import { bizExamplesApi, type BizExample } from '../api/bizExamples'
-import { bizExampleStates, editable, bizExampleTime } from '../features/bizexample/model'
-import { bizExampleWorkspaceKey } from '../features/bizexample/workspace'
-import BizExampleDrawer from '../features/bizexample/BizExampleDrawer.vue'
+import { examplesApi, type Example } from '../api/examples'
+import { exampleStates, editable, exampleTime } from '../features/example/model'
+import { exampleWorkspaceKey } from '../features/example/workspace'
+import ExampleDrawer from '../features/example/ExampleDrawer.vue'
 import CopyButton from '../components/CopyButton.vue'
 import PaginationBar from '../components/PaginationBar.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -16,16 +16,16 @@ import {
   useWorkspaceRouter,
   useWorkspaceState,
 } from '../features/workspace/context'
-import { appliedExportQuery } from '../features/bizexample/export'
+import { appliedExportQuery } from '../features/example/export'
 import { isPageSize, type PageChange } from '../components/pagination'
-import '../features/bizexample/bizexample.css'
+import '../features/example/example.css'
 import { useSession } from '../stores/session'
 const route = useRoute(),
   router = useWorkspaceRouter(),
   session = useSession()
 const ownerPage = useWorkspacePage(),
   people = ref<string[]>()
-const rows = ref<BizExample[]>([]),
+const rows = ref<Example[]>([]),
   total = ref(0),
   counts = ref<Record<string, number>>({})
 const busy = ref(false),
@@ -35,14 +35,14 @@ const busy = ref(false),
   page = ref(1),
   pageSize = ref(30)
 const tableViewport = ref<HTMLElement>(),
-  drawer = ref<InstanceType<typeof BizExampleDrawer>>()
+  drawer = ref<InstanceType<typeof ExampleDrawer>>()
 const exporting = ref(false),
   exportNotice = ref(''),
   exportError = ref('')
 let exportController: AbortController | undefined,
   disposed = false
 useWorkspaceState(() => ({ busy: exporting.value }))
-async function exportBizExamples() {
+async function exportExamples() {
   if (exporting.value || !session.exportsEnabled) return
   exporting.value = true
   exportError.value = ''
@@ -50,7 +50,7 @@ async function exportBizExamples() {
   const current = new AbortController()
   exportController = current
   try {
-    const id = await bizExamplesApi.export(
+    const id = await examplesApi.export(
       appliedExportQuery(route.query, people.value),
       current.signal,
     )
@@ -67,13 +67,13 @@ async function exportBizExamples() {
 }
 // Child leave checks precede this retained parent's update guard.
 onBeforeRouteUpdate(async (to, from) => {
-  if (to.path === '/biz-examples' && from.path !== '/biz-examples') await drawer.value?.close()
+  if (to.path === '/examples' && from.path !== '/examples') await drawer.value?.close()
 })
 let controller: AbortController | undefined
 function readQuery() {
   keyword.value = typeof route.query.q === 'string' ? route.query.q : ''
   status.value =
-    typeof route.query.status === 'string' && Object.hasOwn(bizExampleStates, route.query.status)
+    typeof route.query.status === 'string' && Object.hasOwn(exampleStates, route.query.status)
       ? route.query.status
       : route.query.todo === 'approve'
         ? 'in_review'
@@ -87,7 +87,7 @@ function readQuery() {
   pageSize.value = isPageSize(inputSize) ? inputSize : 30
 }
 async function load(resetScroll = false) {
-  if (!session.can('bizExample:list')) return
+  if (!session.can('example:list')) return
   controller?.abort()
   const current = new AbortController()
   controller = current
@@ -103,8 +103,8 @@ async function load(resetScroll = false) {
       ...(route.query.todo ? { todo: String(route.query.todo), personParam: people.value } : {}),
     }
     const [list, tabs] = await Promise.all([
-      bizExamplesApi.list(query, current.signal),
-      bizExamplesApi.counts(query, current.signal),
+      examplesApi.list(query, current.signal),
+      examplesApi.counts(query, current.signal),
     ])
     if (current.signal.aborted) return
     rows.value = list.rows || []
@@ -136,7 +136,7 @@ function filter(
   nextKeyword = keyword.value,
 ) {
   const target = {
-    path: '/biz-examples',
+    path: '/examples',
     query: {
       ...(route.query.todo ? { todo: route.query.todo, from: 'workbench' } : {}),
       ...(nextKeyword.trim() ? { q: nextKeyword.trim() } : {}),
@@ -156,13 +156,13 @@ function paginate(value: PageChange) {
     typeof route.query.q === 'string' ? route.query.q : '',
   )
 }
-provide(bizExampleWorkspaceKey, { refresh: () => load(false) })
+provide(exampleWorkspaceKey, { refresh: () => load(false) })
 // Only query changes reload the list. Opening/closing a child drawer retains rows and scroll.
 watch(
   () => [todoHandoff.value?.nonce, ownerPage?.active.value],
   () => {
-    if ((ownerPage?.active.value ?? true) && route.path === '/biz-examples') {
-      const handoff = consumeTodo('bizExample', String(session.user?.userId), workspace.epoch.value)
+    if ((ownerPage?.active.value ?? true) && route.path === '/examples') {
+      const handoff = consumeTodo('example', String(session.user?.userId), workspace.epoch.value)
       if (handoff) {
         people.value = handoff.personParam
         void load(true)
@@ -190,12 +190,8 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <div class="page-workspace bizexample-workspace" data-bizexample-workspace>
-    <p
-      v-if="!session.can('bizExample:list')"
-      role="alert"
-      class="supplier-alert supplier-alert-error"
-    >
+  <div class="page-workspace example-workspace" data-example-workspace>
+    <p v-if="!session.can('example:list')" role="alert" class="supplier-alert supplier-alert-error">
       暂无列表权限，请联系管理员。
     </p>
     <template v-else>
@@ -206,7 +202,7 @@ onBeforeUnmount(() => {
       />
       <p v-if="route.query.todo" class="text-xs text-slate-500">
         工作台 · {{ route.query.todo === 'approve' ? '我的待审批' : '我的待修改' }}
-        <button class="button-link" @click="router.replace('/biz-examples')">退出待办筛选</button>
+        <button class="button-link" @click="router.replace('/examples')">退出待办筛选</button>
       </p>
       <p v-if="error" role="alert" class="supplier-alert supplier-alert-error">{{ error }}</p>
       <p v-if="exportError" role="alert" class="supplier-alert supplier-alert-error">
@@ -218,7 +214,7 @@ onBeforeUnmount(() => {
       <section class="supplier-list-panel" :aria-busy="busy">
         <nav aria-label="单据状态" class="status-tabs">
           <button
-            v-for="[key, label] in [['', '全部'], ...Object.entries(bizExampleStates)]"
+            v-for="[key, label] in [['', '全部'], ...Object.entries(exampleStates)]"
             :key="key"
             :aria-current="status === key ? 'page' : undefined"
             @click="filter(key)"
@@ -248,20 +244,20 @@ onBeforeUnmount(() => {
         <div class="list-toolbar">
           <div class="page-actions">
             <RouterLink
-              v-if="session.can('bizExample:add')"
+              v-if="session.can('example:add')"
               class="button"
-              :to="{ path: '/biz-examples/new', query: route.query }"
+              :to="{ path: '/examples/new', query: route.query }"
               ><Plus :size="14" />新建</RouterLink
             ><span v-else class="supplier-muted">业务单据列表</span>
           </div>
           <div class="page-actions">
             <button
-              v-if="session.exportsEnabled && session.can('bizExample:query')"
+              v-if="session.exportsEnabled && session.can('example:query')"
               type="button"
               class="button-secondary"
               :disabled="busy || exporting"
               title="按已应用筛选导出全部可见记录，非当前页；最多10万条"
-              @click="exportBizExamples"
+              @click="exportExamples"
             >
               <Download :size="14" />{{ exporting ? '正在提交…' : '导出' }}</button
             ><span class="supplier-muted hidden sm:inline">{{
@@ -310,7 +306,7 @@ onBeforeUnmount(() => {
                 <td>
                   <div class="copy-field">
                     <RouterLink
-                      :to="{ path: `/biz-examples/${row.id}`, query: route.query }"
+                      :to="{ path: `/examples/${row.id}`, query: route.query }"
                       class="supplier-text-button supplier-cell-text"
                       >{{ row.bizExampleCode }}</RouterLink
                     ><CopyButton :text="row.bizExampleCode" label="单据编号" />
@@ -319,7 +315,7 @@ onBeforeUnmount(() => {
                 <td>
                   <div class="copy-field">
                     <RouterLink
-                      :to="{ path: `/biz-examples/${row.id}`, query: route.query }"
+                      :to="{ path: `/examples/${row.id}`, query: route.query }"
                       class="supplier-text-button supplier-cell-text"
                       :title="row.bizExampleName"
                       >{{ row.bizExampleName }}</RouterLink
@@ -338,7 +334,7 @@ onBeforeUnmount(() => {
                 </td>
                 <td>
                   <span class="supplier-status" :data-status="row.approvalStatus">{{
-                    bizExampleStates[row.approvalStatus as keyof typeof bizExampleStates] ||
+                    exampleStates[row.approvalStatus as keyof typeof exampleStates] ||
                     row.approvalStatus
                   }}</span>
                 </td>
@@ -350,18 +346,18 @@ onBeforeUnmount(() => {
                     class="whitespace-nowrap"
                     :datetime="row.createTime"
                     :title="row.createTime"
-                    >{{ bizExampleTime(row.createTime) }}</time
+                    >{{ exampleTime(row.createTime) }}</time
                   >
                 </td>
                 <td class="supplier-fixed-action">
                   <div class="flex gap-3">
                     <RouterLink
-                      :to="{ path: `/biz-examples/${row.id}`, query: route.query }"
+                      :to="{ path: `/examples/${row.id}`, query: route.query }"
                       class="supplier-text-button"
                       >详情</RouterLink
                     ><RouterLink
-                      v-if="editable(row, session.user?.userId) && session.can('bizExample:edit')"
-                      :to="{ path: `/biz-examples/${row.id}/edit`, query: route.query }"
+                      v-if="editable(row, session.user?.userId) && session.can('example:edit')"
+                      :to="{ path: `/examples/${row.id}/edit`, query: route.query }"
                       class="supplier-text-button"
                       >编辑</RouterLink
                     >
@@ -387,6 +383,6 @@ onBeforeUnmount(() => {
     </template>
   </div>
   <RouterView v-slot="{ Component }"
-    ><BizExampleDrawer v-if="Component" ref="drawer"><component :is="Component" /></BizExampleDrawer
+    ><ExampleDrawer v-if="Component" ref="drawer"><component :is="Component" /></ExampleDrawer
   ></RouterView>
 </template>

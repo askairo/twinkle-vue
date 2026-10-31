@@ -3,21 +3,21 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { Plus, Trash2, X, Save, Send, FileText } from '@lucide/vue'
 import {
-  bizExamplesApi,
-  type BizExampleInput,
-  type BizExampleAttachment,
-  type BizExample,
-} from '../api/bizExamples'
+  examplesApi,
+  type ExampleInput,
+  type ExampleAttachment,
+  type Example,
+} from '../api/examples'
 import { upload } from '../api/files'
 import {
   editable,
   newContact,
-  normalizeBizExample,
-  bizExampleInput,
-  bizExampleStates,
+  normalizeExample,
+  exampleInput,
+  exampleStates,
   validationMessage,
-} from '../features/bizexample/model'
-import { useBizExampleWorkspace } from '../features/bizexample/workspace'
+} from '../features/example/model'
+import { useExampleWorkspace } from '../features/example/workspace'
 import { useSession } from '../stores/session'
 import CopyButton from '../components/CopyButton.vue'
 import { randomId } from '../components/randomId'
@@ -29,17 +29,17 @@ import {
 const route = useRoute(),
   router = useWorkspaceRouter(),
   session = useSession(),
-  workspace = useBizExampleWorkspace()
-const form = ref<BizExampleInput>(bizExampleInput()),
+  workspace = useExampleWorkspace()
+const form = ref<ExampleInput>(exampleInput()),
   initial = ref(''),
   keys = ref<string[]>([]),
-  source = ref<BizExample>()
+  source = ref<Example>()
 const loading = ref(false),
   saving = ref(false),
   permitted = ref(false),
   error = ref(''),
   duplicate = ref(false)
-const qualifications = ref<BizExampleAttachment[]>([]),
+const qualifications = ref<ExampleAttachment[]>([]),
   uploading = ref(false),
   editorForm = ref<HTMLFormElement>()
 let controller: AbortController | undefined, duplicateController: AbortController | undefined
@@ -48,7 +48,7 @@ const dirty = computed(() => initial.value !== '' && JSON.stringify(form.value) 
 const workspaceLeave = useWorkspaceLeave()
 useWorkspaceState(() => ({ dirty: dirty.value, busy: saving.value || uploading.value }))
 function closePanel() {
-  void router.push({ path: '/biz-examples', query: route.query })
+  void router.push({ path: '/examples', query: route.query })
 }
 async function load() {
   controller?.abort()
@@ -63,17 +63,17 @@ async function load() {
   source.value = undefined
   try {
     if (id.value) {
-      const row = await bizExamplesApi.detail(id.value, current.signal)
+      const row = await examplesApi.detail(id.value, current.signal)
       if (current.signal.aborted) return
-      permitted.value = editable(row, session.user?.userId) && session.can('bizExample:edit')
+      permitted.value = editable(row, session.user?.userId) && session.can('example:edit')
       if (!permitted.value) throw new Error('当前资料只读或非本人申请，不能编辑。')
       source.value = row
-      form.value = bizExampleInput(row)
+      form.value = exampleInput(row)
       qualifications.value = row.qualifications || []
     } else {
-      permitted.value = session.can('bizExample:add')
+      permitted.value = session.can('example:add')
       if (!permitted.value) throw new Error('没有新建权限。')
-      form.value = bizExampleInput()
+      form.value = exampleInput()
       qualifications.value = []
     }
     keys.value = form.value.contacts.map(() => randomId())
@@ -103,11 +103,11 @@ function primary(index: number, selected: boolean) {
 async function checkName() {
   duplicateController?.abort()
   duplicate.value = false
-  if (!form.value.bizExampleName.trim() || !session.can('bizExample:query')) return
+  if (!form.value.bizExampleName.trim() || !session.can('example:query')) return
   const current = new AbortController()
   duplicateController = current
   try {
-    const result = await bizExamplesApi.duplicate(
+    const result = await examplesApi.duplicate(
       form.value.bizExampleName.trim(),
       id.value,
       current.signal,
@@ -155,7 +155,7 @@ function removeFile(index: number) {
 async function save(submit: boolean) {
   if (saving.value || uploading.value || !permitted.value) return
   if (!editorForm.value?.reportValidity()) return
-  const input = normalizeBizExample(form.value)
+  const input = normalizeExample(form.value)
   error.value = validationMessage(input, submit)
   if (error.value) return
   if (submit && !window.confirm('确认保存并提交两级审批？审批期间资料只读，驳回后可修改重提。'))
@@ -165,12 +165,12 @@ async function save(submit: boolean) {
   const current = controller
   try {
     let target = id.value
-    if (target) await bizExamplesApi.update(target, input, submit, current?.signal)
-    else target = await bizExamplesApi.create(input, submit, current?.signal)
+    if (target) await examplesApi.update(target, input, submit, current?.signal)
+    else target = await examplesApi.create(input, submit, current?.signal)
     initial.value = JSON.stringify(form.value)
     await workspace.refresh()
     saving.value = false
-    await router.replace({ path: `/biz-examples/${target}`, query: route.query })
+    await router.replace({ path: `/examples/${target}`, query: route.query })
   } catch (cause) {
     if (!current?.signal.aborted)
       error.value = cause instanceof Error ? cause.message : '保存失败，请保留输入后重试'
@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center gap-2">
           <h1 tabindex="-1" data-panel-focus>{{ id ? '编辑单据' : '新建单据' }}</h1>
           <span v-if="source" class="supplier-status" :data-status="source.approvalStatus">{{
-            bizExampleStates[source.approvalStatus as keyof typeof bizExampleStates] ||
+            exampleStates[source.approvalStatus as keyof typeof exampleStates] ||
             source.approvalStatus
           }}</span>
         </div>
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
         >
           <Save :size="14" />{{ saving ? '正在保存…' : '保存草稿' }}</button
         ><button
-          v-if="permitted && session.can('bizExample:submit')"
+          v-if="permitted && session.can('example:submit')"
           type="button"
           class="button"
           :disabled="saving || uploading"

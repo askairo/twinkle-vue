@@ -93,7 +93,7 @@ try {
       json = { code: 200, data: { userId, userName: 'fixture', nickName: 'Workspace fixture' } }
     else if (p === '/common/report/capabilities')
       json = { code: 404, msg: 'Unavailable in this legacy-contract fixture' }
-    else if (p === '/getRouters') json = { code: 200, data: [{ path: '/biz-examples' }] }
+    else if (p === '/getRouters') json = { code: 200, data: [{ path: '/examples' }] }
     else if (p === '/captchaImage') json = { code: 200, captchaEnabled: false }
     else if (p === '/logout') json = { code: 200 }
     else if (p === '/processDefinition/list')
@@ -114,7 +114,7 @@ try {
       }
     else if (p.endsWith('/getDefinitionXML'))
       return route.fulfill({ contentType: 'application/xml', body: xml })
-    else if (p === '/biz/biz-examples' && method === 'POST') {
+    else if (p === '/examples' && method === 'POST') {
       if (holdCreate)
         await new Promise(resolve => {
           releaseCreate = resolve
@@ -133,8 +133,8 @@ try {
       }
       rows.unshift(row)
       json = { code: 200, data: row.id }
-    } else if (p === '/biz/biz-examples/duplicate-name') json = { code: 200, data: false }
-    else if (p === '/biz/biz-examples/tabs')
+    } else if (p === '/examples/duplicate-name') json = { code: 200, data: false }
+    else if (p === '/examples/tabs')
       json = { code: 200, data: [{ status: 'draft', count: rows.length }] }
     else if (p === '/system/dept/list')
       json = {
@@ -145,7 +145,7 @@ try {
     else if (p === '/system/menu/treeselect') json = { code: 200, data: [{ id: 1, label: 'Root' }] }
     else if (p === '/system/menu/list')
       json = { code: 200, data: [{ menuId: 1, parentId: 0, menuName: 'Root', orderNum: 0 }] }
-    else if (p.startsWith('/biz/biz-examples/')) {
+    else if (p.startsWith('/examples/')) {
       const id = p.split('/')[3],
         row = rows.find(item => item.id === id)
       assert.ok(row)
@@ -160,7 +160,7 @@ try {
       } else if (p.endsWith('/approval'))
         json = { code: 200, data: { progress: [], tasks: [], records: [], canApprove: false } }
       else json = { code: 200, data: structuredClone(row) }
-    } else if (p.endsWith('/list') || p === '/biz/biz-examples') {
+    } else if (p.endsWith('/list') || p === '/examples') {
       const page = Number(query.pageNum || 1),
         size = Number(query.pageSize || 10)
       json = { code: 200, rows: rows.slice((page - 1) * size, page * size), total: rows.length }
@@ -189,7 +189,7 @@ try {
       const size = document.querySelector('.pagination-size')
       return size && !size.disabled
     })
-  await page.goto('http://127.0.0.1:5178/biz-examples?q=Keep&page=2&size=20')
+  await page.goto('http://127.0.0.1:5178/examples?q=Keep&page=2&size=20')
   await ready()
   assert.equal(await page.getByRole('tab').count(), 2)
   const heading = await page
@@ -263,14 +263,14 @@ try {
   await page.waitForURL('**/files')
   assert.ok(page.url().endsWith('/files'))
   const beforeDetail = calls.filter(
-    call => /^\/biz\/biz-examples\/\d+$/.test(call.p) && call.method === 'GET',
+    call => /^\/biz\/examples\/\d+$/.test(call.p) && call.method === 'GET',
   ).length
   holdSave = false
   releaseSave()
   await until(
     () =>
-      calls.filter(call => /^\/biz\/biz-examples\/\d+$/.test(call.p) && call.method === 'GET')
-        .length > beforeDetail,
+      calls.filter(call => /^\/biz\/examples\/\d+$/.test(call.p) && call.method === 'GET').length >
+      beforeDetail,
   )
   assert.ok(page.url().endsWith('/files'))
   await tab('业务功能示例').click()
@@ -333,9 +333,9 @@ try {
   await ready()
   assert.equal(await page.getByRole('tab').count(), opened)
   await tab('业务功能示例').click()
-  await page.waitForURL('**/biz-examples')
+  await page.waitForURL('**/examples')
   await ready()
-  assert.equal(new URL(page.url()).pathname, '/biz-examples')
+  assert.equal(new URL(page.url()).pathname, '/examples')
   assert.equal(new URL(page.url()).search, '')
   mark(
     'dirty refresh can cancel/confirm; reload restores only static menu metadata, never query, document ID or form data',
@@ -357,11 +357,11 @@ try {
   await tab('业务功能示例').press('Home')
   await page.waitForURL('http://127.0.0.1:5178/')
   await tab('工作台').press('End')
-  await page.waitForURL('**/biz-examples')
+  await page.waitForURL('**/examples')
   await page.goBack()
   await page.waitForURL('http://127.0.0.1:5178/')
   await page.goForward()
-  await page.waitForURL('**/biz-examples')
+  await page.waitForURL('**/examples')
   await manage()
   await page.getByRole('button', { name: '关闭全部', exact: true }).click()
   await page.waitForFunction(() => document.querySelectorAll('[role=tab]').length === 1)
@@ -451,7 +451,7 @@ try {
   await creationContext.route(url => url.pathname.startsWith('/api/'), api)
   const creationPage = await creationContext.newPage()
   creationPage.on('pageerror', error => errors.push(error.message))
-  await creationPage.goto('http://127.0.0.1:5178/biz-examples/new')
+  await creationPage.goto('http://127.0.0.1:5178/examples/new')
   await creationPage.getByLabel('名称', { exact: true }).fill('Background create only')
   holdCreate = true
   await creationPage.getByRole('button', { name: '保存草稿', exact: true }).click()
@@ -464,12 +464,12 @@ try {
   holdCreate = false
   releaseCreate()
   await until(() =>
-    calls.some(call => call.p === '/biz/biz-examples/9007199254750999' && call.method === 'GET'),
+    calls.some(call => call.p === '/examples/9007199254750999' && call.method === 'GET'),
   )
   assert.ok(creationPage.url().endsWith('/files'))
   await creationPage.getByRole('tab', { name: /业务功能示例/ }).click()
   await creationPage.getByRole('heading', { name: 'Background create only', exact: true }).waitFor()
-  assert.ok(creationPage.url().endsWith('/biz-examples/9007199254750999'))
+  assert.ok(creationPage.url().endsWith('/examples/9007199254750999'))
   await creationContext.close()
   assert.deepEqual(errors, [])
   mark(
@@ -523,9 +523,7 @@ try {
   releaseCreate()
   await until(() => rows.some(row => row.bizExampleName === 'Discarded busy'))
   assert.ok(fifoPage.url().endsWith('/system/menu'))
-  assert.ok(
-    !calls.some(call => call.p === '/biz/biz-examples/9007199254751000' && call.method === 'GET'),
-  )
+  assert.ok(!calls.some(call => call.p === '/examples/9007199254751000' && call.method === 'GET'))
   await fifoMenu('人员管理').click()
   await fifoPage.waitForURL('**/system/user')
   await fifoPage.getByRole('button', { name: '新建', exact: true }).click()
