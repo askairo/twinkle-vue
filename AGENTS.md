@@ -19,7 +19,7 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 
 - API 契约集中在 `src/api`；鉴权在 Pinia session；**功能视图禁止自行拼 Authorization 头**。
 - API base 为 `/api`，由 `VITE_API_BASE` 配置；开发代理目标仅服务端 `TWINKLE_API_TARGET`。
-- 权限字符串与后端一致；**路由可见 ≠ 授权**。所有写/敏感读以后端校验为准。
+- 权限字符串与后端一致；**路由可见 ≠ 授权**。写/敏感读以登录态 + AppService 归属/程序化校验为准（勿再要求方法级 `@PreAuthorize`）。
 - 禁止渲染原始服务端 HTML；禁止信任任意后端组件路径或外部菜单 URL。
 - Token 存 `localStorage`（跨标签共享；启动时若仅有 legacy `sessionStorage` 则迁移并清除）；不进 URL。登出/401 清除两端。生产须 HTTPS + 收紧 CSP。
 - 视图必须区分 loading / empty / error / unauthorized；禁止用假成功数据顶替真实 API。
@@ -91,7 +91,7 @@ const router = useWorkspaceRouter()
 | 菜单图标     | `model.ts` 的 `icon` 字符串必须对应 `WorkspaceLayout.vue` 的 `icons` 键；新增图标先改布局白名单再改菜单。                                                          |
 | 分页         | `PaginationBar`：10/20/30/50/100；改 pageSize 回第 1 页并保留已应用筛选。普通列表默认 10；业务功能示例默认 30 且可保 URL 状态。必须走后端真实分页。                |
 | API          | 统一 `src/api/client` 的 `request`；失败抛 `ApiError`；迟到响应用 AbortSignal / 代次失效，不污染新身份、已关抽屉或已卸载页。                                       |
-| 权限         | 与后端字符串对齐，如 `example:list` / `example:add`。`session.can` 只控 UI；后端 `@PreAuthorize` + 归属仍必须。                                                    |
+| 权限         | 与后端字符串对齐，如 `example:list` / `example:add`。`session.can` 控 UI 按钮/入口；登录态由后端 `SecurityFilterChain` 保证。归属/程序化校验在 AppService（后端方法级 `@PreAuthorize` 已移除，勿再要求）。 |
 | 主题         | 中性灰度 + 语义状态/遮罩/阴影；`--primary-ink` 供暗色反色按钮。见 `docs/theme.md`。                                                                                |
 | 审批进度     | 共用 `WorkflowProgress`；保留完整节点；processed ≠ 必过。见 `docs/workflow-progress.md`。仅在模块确有审批时接入。                                                  |
 
