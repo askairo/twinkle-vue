@@ -22,6 +22,10 @@ function hideMenus() {
   expanded.value = false
   ctx.value = null
 }
+function toggleOverflowMenu() {
+  expanded.value = !expanded.value
+  ctx.value = null
+}
 function menuPoint(event: MouseEvent | KeyboardEvent, key: string) {
   if ('clientX' in event && (event.clientX || event.clientY))
     return { x: event.clientX, y: event.clientY }
@@ -203,10 +207,7 @@ onBeforeUnmount(() => {
         class="icon-button icon-button-ghost"
         :aria-label="`已打开页面（${tabs.length}/${MAX_WORKSPACE_TABS}）`"
         :aria-expanded="expanded"
-        @click="
-          expanded = !expanded
-          ctx = null
-        "
+        @click="toggleOverflowMenu"
       >
         <ChevronDown :size="16" />
       </button>

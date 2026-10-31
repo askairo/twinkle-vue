@@ -81,6 +81,11 @@ function invalidateLink() {
   linkBusy.value = ''
   clearLink()
 }
+function resetSearch() {
+  fileName.value = ''
+  status.value = ''
+  search()
+}
 function search() {
   applied = { fileName: fileName.value.trim(), status: status.value }
   page.value = 1
@@ -173,16 +178,7 @@ onBeforeUnmount(() => {
                 <option v-for="(label, key) in labels" :key="key" :value="key">{{ label }}</option>
               </select></label
             ><button class="button-secondary" :disabled="busy"><Search :size="14" />查询</button
-            ><button
-              type="button"
-              class="button-secondary"
-              :disabled="busy"
-              @click="
-                fileName = ''
-                status = ''
-                search()
-              "
-            >
+            ><button type="button" class="button-secondary" :disabled="busy" @click="resetSearch">
               重置
             </button>
           </div>

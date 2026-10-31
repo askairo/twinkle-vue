@@ -125,6 +125,10 @@ async function load(resetScroll = false) {
     if (controller === current) busy.value = false
   }
 }
+function resetFilters() {
+  keyword.value = ''
+  filter('', 1)
+}
 function filter(
   nextStatus = status.value,
   nextPage = 1,
@@ -236,15 +240,7 @@ onBeforeUnmount(() => {
                 aria-label="名称、编号或外部识别码"
                 placeholder="名称 / 编号 / 外部识别码" /></label
             ><button class="button-secondary" :disabled="busy"><Search :size="14" />查询</button
-            ><button
-              type="button"
-              class="button-secondary"
-              :disabled="busy"
-              @click="
-                keyword = ''
-                filter('', 1)
-              "
-            >
+            ><button type="button" class="button-secondary" :disabled="busy" @click="resetFilters">
               重置
             </button>
           </div>

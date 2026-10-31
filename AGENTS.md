@@ -153,6 +153,7 @@ Browser 专项通常占用独立回环 **5178** + 本机 Chrome + 合成 API；�
 - IDE：VS Code / Cursor 启用 **Prettier** 为默认 formatter，并开 **format on save**；ESLint 扩展可选 autofix，但不替代 `npm run lint`。
 - 可选 pre-commit：可本地挂 `format:check` / `lint`；跳过方式随所用钩子文档，**非**仓库强制。
 - **CR mustFix**：`npm run format:check && npm run lint` 失败即打回。
+- **模板事件**：不要在 `@click` 等属性里写多语句内联逻辑（`semi: false` 时 Prettier 会拆行，Vue 按表达式解析会失败）。多步操作抽成 `script` 方法再绑定。
 
 ## 工作区与交付
 
