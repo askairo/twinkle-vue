@@ -30,60 +30,59 @@ export function isMenuGroup(node: WorkspaceMenuNode): node is WorkspaceMenuGroup
 }
 
 /**
- * Nested sidebar IA skeleton (path / icon / permission / groups / gates).
- * Chinese title/shortTitle below are FALLBACK only — product copy authority is
- * sys_menu via /getRouters after hydrateWorkspaceMenus. Home has no menu row.
+ * Nested sidebar IA skeleton (path / icon / permission / groups / gates only).
+ * Product display titles come solely from sys_menu via /getRouters → hydrateWorkspaceMenus.
+ * Empty title/shortTitle until hydrate; no Chinese menu FALLBACK as product authority.
+ * Home (`/`) has no sys_menu row — sole FE-only label exception (工作台).
  */
 export const workspaceMenus: WorkspaceMenuNode[] = [
   { path: '/', title: '工作台', icon: 'home' },
-  { path: '/biz-examples', title: '业务功能示例', shortTitle: '示例', permission: 'bizExample:list', icon: 'building', bizExample: true },
+  { path: '/biz-examples', title: '', permission: 'bizExample:list', icon: 'building', bizExample: true },
   {
-    title: '流程',
+    title: '',
     joinPath: 'workflow-group',
     icon: 'workflow',
     children: [
-      { path: '/definitions', title: '流程定义', permission: 'activiti:definition:manage', icon: 'tree' },
+      { path: '/definitions', title: '', permission: 'activiti:definition:manage', icon: 'tree' },
     ],
   },
   {
-    title: '协作',
+    title: '',
     joinPath: 'collab-group',
     icon: 'book',
     children: [
-      { path: '/memos', title: '备忘', permission: 'memo:list', icon: 'book' },
+      { path: '/memos', title: '', permission: 'memo:list', icon: 'book' },
     ],
   },
   {
-    title: '文件与报表',
-    shortTitle: '文件',
+    title: '',
     joinPath: 'files-group',
     icon: 'file',
     children: [
-      { path: '/files', title: '文件存储', icon: 'file' },
-      { path: '/exports', title: '导出中心', icon: 'file', reports: true },
+      { path: '/files', title: '', icon: 'file' },
+      { path: '/exports', title: '', icon: 'file', reports: true },
     ],
   },
   {
-    title: '组织权限',
-    shortTitle: '组织',
+    title: '',
     joinPath: 'org-group',
     icon: 'users',
     children: [
-      { path: '/system/user', title: '人员管理', permission: 'system:user:list', icon: 'users' },
-      { path: '/system/role', title: '角色权限', permission: 'system:role:list', icon: 'shield' },
-      { path: '/system/dept', title: '公司与组织', permission: 'system:dept:list', icon: 'building' },
-      { path: '/system/post', title: '岗位管理', permission: 'system:post:list', icon: 'briefcase' },
-      { path: '/system/menu', title: '菜单管理', permission: 'system:menu:list', icon: 'tree' },
+      { path: '/system/user', title: '', permission: 'system:user:list', icon: 'users' },
+      { path: '/system/role', title: '', permission: 'system:role:list', icon: 'shield' },
+      { path: '/system/dept', title: '', permission: 'system:dept:list', icon: 'building' },
+      { path: '/system/post', title: '', permission: 'system:post:list', icon: 'briefcase' },
+      { path: '/system/menu', title: '', permission: 'system:menu:list', icon: 'tree' },
     ],
   },
   {
-    title: '运维',
+    title: '',
     joinPath: 'ops-group',
     icon: 'settings',
     children: [
-      { path: '/system/dict', title: '字典管理', permission: 'system:dict:list', icon: 'book' },
-      { path: '/system/config', title: '配置管理', permission: 'system:config:list', icon: 'settings' },
-      { path: '/system/job', title: '定时任务', permission: 'monitor:job:list', icon: 'briefcase' },
+      { path: '/system/dict', title: '', permission: 'system:dict:list', icon: 'book' },
+      { path: '/system/config', title: '', permission: 'system:config:list', icon: 'settings' },
+      { path: '/system/job', title: '', permission: 'monitor:job:list', icon: 'briefcase' },
     ],
   },
 ]
@@ -167,7 +166,8 @@ function resolveLabel(
 /**
  * Overlay title/shortTitle from getRouters onto the IA skeleton (mutates in place).
  * Join order: permission → absolute path → group joinPath.
- * Returns unmatched skeleton keys (for tests / evidence); missing labels keep FALLBACK.
+ * Returns unmatched skeleton keys (for tests / evidence).
+ * Missing labels leave empty title (no Chinese product FALLBACK).
  */
 export function hydrateWorkspaceMenus(
   routers: readonly RouterLabelNode[],
@@ -183,8 +183,8 @@ export function hydrateWorkspaceMenus(
     }
     node.title = label.title
     if (label.shortTitle) node.shortTitle = label.shortTitle
-    else if ('shortTitle' in node && node.shortTitle && label.title) {
-      // keep existing short only when API omitted shortTitle
+    else if ('shortTitle' in node) {
+      delete (node as { shortTitle?: string }).shortTitle
     }
   }
   for (const node of nodes) {

@@ -10,17 +10,22 @@ const allowed=workspaceLeaves().map(menu=>menu.path)
 test('retired generation route and cached menu cannot restore a runtime entry',async()=>{
  assert.equal(menuKey('/generator'),'unavailable')
  assert.deepEqual(restoreMenuKeys(['/generator'],allowed,'/'),['/'])
- assert.ok(!workspaceLeaves().some(menu=>menu.permission?.startsWith('tool:gen:'))); assert.ok(workspaceMenus.some(isMenuGroup)); assert.ok(!allowed.includes('/applications')); assert.ok(!allowed.includes('/workflow')); assert.ok(allowed.includes('/biz-examples')); assert.equal(workspaceLeaves().find(m=>m.path==='/biz-examples')?.title,'业务功能示例')
- assert.equal(workspaceLeaves().find(m=>m.path==='/biz-examples')?.shortTitle,'示例')
- assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.title==='文件与报表'&&node.shortTitle==='文件'))
- assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.title==='组织权限'&&node.shortTitle==='组织'))
+ assert.ok(!workspaceLeaves().some(menu=>menu.permission?.startsWith('tool:gen:'))); assert.ok(workspaceMenus.some(isMenuGroup)); assert.ok(!allowed.includes('/applications')); assert.ok(!allowed.includes('/workflow')); assert.ok(allowed.includes('/biz-examples'));
+ // Skeleton titles empty until hydrate (Home 工作台 is sole FE-only exception)
+ assert.equal(workspaceLeaves().find(m=>m.path==='/')?.title,'工作台')
+ assert.equal(workspaceLeaves().find(m=>m.path==='/biz-examples')?.title,'')
+ assert.equal(workspaceLeaves().find(m=>m.path==='/biz-examples')?.shortTitle,undefined)
+ assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.joinPath==='files-group'&&node.title===''))
+ assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.joinPath==='org-group'&&node.title===''))
  assert.ok(!allowed.includes('/system/data'))
- assert.equal(workspaceLeaves().find(m=>m.path==='/system/dict')?.title,'字典管理')
- assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.title==='运维'&&node.children.length===3&&node.children.every(c=>['/system/dict','/system/config','/system/job'].includes(c.path))))
- assert.equal(workspaceLeaves().find(m=>m.path==='/system/job')?.title,'定时任务')
+ assert.equal(workspaceLeaves().find(m=>m.path==='/system/dict')?.title,'')
+ assert.ok(workspaceMenus.some(node=>isMenuGroup(node)&&node.joinPath==='ops-group'&&node.children.length===3&&node.children.every(c=>['/system/dict','/system/config','/system/job'].includes(c.path))))
+ assert.equal(workspaceLeaves().find(m=>m.path==='/system/job')?.title,'')
  assert.equal(workspaceLeaves().find(m=>m.path==='/system/job')?.permission,'monitor:job:list')
- assert.ok(!workspaceMenus.some(node=>isMenuGroup(node)&&node.title==='配置中心'))
- assert.ok(!workspaceMenus.some(node=>isMenuGroup(node)&&node.title==='系统配置'))
+ assert.ok(!workspaceMenus.some(node=>isMenuGroup(node)&&node.joinPath==='config-center'))
+ // Negative: product-path Chinese一级 literals must not be skeleton authority
+ const modelSrc = await fs.readFile(new URL('../src/features/workspace/model.ts',import.meta.url),'utf8')
+ for (const forbidden of ['业务功能示例','文件与报表','组织权限']) assert.ok(!modelSrc.includes(forbidden), 'model.ts must not contain '+forbidden)
 
  const router=await fs.readFile(new URL('../src/router.ts',import.meta.url),'utf8')
  assert.doesNotMatch(router,/GeneratorView|path:\s*['"]generator['"]/)
@@ -118,16 +123,17 @@ test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active ra
 })
 
 test('hydrate overlays titles from getRouters by perms then path/joinPath', () => {
+  // B26 seed: top-level menu_name=short_name for 示例/文件/组织
   const routers = [
-    { path: 'biz-examples', perms: 'bizExample:list', meta: { title: '业务功能示例', shortTitle: '示例' } },
+    { path: 'biz-examples', perms: 'bizExample:list', meta: { title: '示例', shortTitle: '示例' } },
     { path: 'workflow-group', meta: { title: '流程', shortTitle: '流程' }, children: [
       { path: 'definitions', perms: 'activiti:definition:manage', meta: { title: '流程定义' } },
     ]},
-    { path: 'files-group', meta: { title: '文件与报表', shortTitle: '文件' }, children: [
+    { path: 'files-group', meta: { title: '文件', shortTitle: '文件' }, children: [
       { path: 'files', meta: { title: '文件存储' } },
       { path: 'exports', meta: { title: '导出中心', shortTitle: '导出' } },
     ]},
-    { path: 'org-group', meta: { title: '组织权限', shortTitle: '组织' } },
+    { path: 'org-group', meta: { title: '组织', shortTitle: '组织' } },
     { path: 'ops-group', meta: { title: '运维', shortTitle: '运维' } },
     { path: 'system', meta: { title: '系统管理' }, children: [
       { path: 'user', perms: 'system:user:list', meta: { title: '人员管理', shortTitle: '人员' } },
@@ -147,14 +153,14 @@ test('hydrate overlays titles from getRouters by perms then path/joinPath', () =
   ]
   const unmatched = hydrateWorkspaceMenus(routers)
   assert.deepEqual(unmatched, [])
-  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.title, '业务功能示例')
+  assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.title, '示例')
   assert.equal(workspaceLeaves().find(m => m.path === '/biz-examples')?.shortTitle, '示例')
   assert.equal(workspaceLeaves().find(m => m.path === '/exports')?.title, '导出中心')
   assert.equal(workspaceLeaves().find(m => m.path === '/system/user')?.title, '人员管理')
   assert.equal(workspaceLeaves().find(m => m.path === '/system/job')?.shortTitle, '任务')
-  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'org-group' && n.title === '组织权限' && n.shortTitle === '组织'))
+  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'org-group' && n.title === '组织' && n.shortTitle === '组织'))
   assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'ops-group' && n.title === '运维'))
-  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'files-group' && n.title === '文件与报表' && n.shortTitle === '文件'))
+  assert.ok(workspaceMenus.some(n => isMenuGroup(n) && n.joinPath === 'files-group' && n.title === '文件' && n.shortTitle === '文件'))
   const idx = buildMenuLabelIndex(routers)
   assert.equal(idx.byPerms.get('system:user:list')?.title, '人员管理')
   assert.equal(idx.byPath.get('org-group')?.shortTitle, '组织')
