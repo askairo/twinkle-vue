@@ -42,13 +42,16 @@ async function load() {
   error.value = ''
   unauthorized.value = false
   try {
-    const result = await jobsApi.logs({
-      pageNum: page.value,
-      pageSize: pageSize.value,
-      jobName: applied.value.jobName || undefined,
-      jobGroup: applied.value.jobGroup || undefined,
-      status: applied.value.status || undefined,
-    }, current.signal)
+    const result = await jobsApi.logs(
+      {
+        pageNum: page.value,
+        pageSize: pageSize.value,
+        jobName: applied.value.jobName || undefined,
+        jobGroup: applied.value.jobGroup || undefined,
+        status: applied.value.status || undefined,
+      },
+      current.signal,
+    )
     if (current.signal.aborted) return
     rows.value = result.rows || []
     total.value = result.total ?? rows.value.length
@@ -103,29 +106,44 @@ async function clean() {
   }
 }
 
-watch(() => route.query, () => {
-  jobName.value = String(route.query.jobName || '')
-  jobGroup.value = String(route.query.jobGroup || '')
-  applied.value = {
-    jobName: jobName.value.trim(),
-    jobGroup: jobGroup.value.trim(),
-    status: status.value,
-  }
-  page.value = 1
+watch(
+  () => route.query,
+  () => {
+    jobName.value = String(route.query.jobName || '')
+    jobGroup.value = String(route.query.jobGroup || '')
+    applied.value = {
+      jobName: jobName.value.trim(),
+      jobGroup: jobGroup.value.trim(),
+      status: status.value,
+    }
+    page.value = 1
+    void load()
+  },
+)
+
+onMounted(() => {
   void load()
 })
-
-onMounted(() => { void load() })
-onBeforeUnmount(() => { listController?.abort() })
+onBeforeUnmount(() => {
+  listController?.abort()
+})
 </script>
 
 <template>
   <section class="panel list-panel">
     <PageHeader title="调度日志" list-focus />
-    <p v-if="!session.can('monitor:job:list')" role="alert" class="supplier-alert supplier-alert-error">暂无调度日志权限，请联系管理员。</p>
+    <p
+      v-if="!session.can('monitor:job:list')"
+      role="alert"
+      class="supplier-alert supplier-alert-error"
+    >
+      暂无调度日志权限，请联系管理员。
+    </p>
     <template v-else>
       <form class="list-toolbar" @submit.prevent="search">
-        <button type="button" class="button-secondary" @click="router.push('/system/job')"><ArrowLeft :size="16" />返回任务</button>
+        <button type="button" class="button-secondary" @click="router.push('/system/job')">
+          <ArrowLeft :size="16" />返回任务
+        </button>
         <input v-model="jobName" class="field" aria-label="任务名称" placeholder="任务名称" />
         <input v-model="jobGroup" class="field" aria-label="任务组" placeholder="任务组" />
         <select v-model="status" class="field" aria-label="执行状态">
@@ -134,9 +152,26 @@ onBeforeUnmount(() => { listController?.abort() })
           <option value="1">失败</option>
         </select>
         <button class="button-secondary" :disabled="busy">搜索</button>
-        <button type="button" class="button-secondary" :disabled="busy" @click="resetFilters">重置</button>
-        <button v-if="session.can('monitor:job:remove')" type="button" class="button-secondary" :disabled="busy || acting" @click="clean"><Trash2 :size="15" />清空</button>
-        <button type="button" class="button-secondary ml-auto" :disabled="busy || acting" @click="load"><RefreshCw :size="15" />刷新</button>
+        <button type="button" class="button-secondary" :disabled="busy" @click="resetFilters">
+          重置
+        </button>
+        <button
+          v-if="session.can('monitor:job:remove')"
+          type="button"
+          class="button-secondary"
+          :disabled="busy || acting"
+          @click="clean"
+        >
+          <Trash2 :size="15" />清空
+        </button>
+        <button
+          type="button"
+          class="button-secondary ml-auto"
+          :disabled="busy || acting"
+          @click="load"
+        >
+          <RefreshCw :size="15" />刷新
+        </button>
       </form>
       <div class="list-content" aria-live="polite" :aria-busy="busy">
         <p v-if="busy" class="p-14 text-center text-sm text-slate-400">正在加载…</p>
@@ -159,18 +194,40 @@ onBeforeUnmount(() => { listController?.abort() })
             <tbody class="divide-y divide-slate-100">
               <tr v-for="row in rows" :key="row.jobLogId" class="hover:bg-slate-50/50">
                 <td class="px-6 py-4 text-slate-700">{{ row.jobName || '—' }}</td>
-                <td class="px-6 py-4 text-slate-600 max-w-xs truncate" :title="row.invokeTarget">{{ row.invokeTarget || '—' }}</td>
-                <td class="px-6 py-4"><span class="supplier-status" :data-status="row.status === '0' ? 'approved' : 'returned'">{{ jobLogStatusLabel(row.status) }}</span></td>
-                <td class="px-6 py-4 text-xs text-slate-600">{{ row.startTime || row.createTime || '—' }}</td>
+                <td class="px-6 py-4 text-slate-600 max-w-xs truncate" :title="row.invokeTarget">
+                  {{ row.invokeTarget || '—' }}
+                </td>
+                <td class="px-6 py-4">
+                  <span
+                    class="supplier-status"
+                    :data-status="row.status === '0' ? 'approved' : 'returned'"
+                    >{{ jobLogStatusLabel(row.status) }}</span
+                  >
+                </td>
+                <td class="px-6 py-4 text-xs text-slate-600">
+                  {{ row.startTime || row.createTime || '—' }}
+                </td>
                 <td class="px-6 py-4 text-xs text-slate-600">{{ row.stopTime || '—' }}</td>
-                <td class="px-6 py-4 text-xs text-rose-600 max-w-sm truncate" :title="row.exceptionInfo || row.jobMessage">{{ row.exceptionInfo || row.jobMessage || '—' }}</td>
+                <td
+                  class="px-6 py-4 text-xs text-rose-600 max-w-sm truncate"
+                  :title="row.exceptionInfo || row.jobMessage"
+                >
+                  {{ row.exceptionInfo || row.jobMessage || '—' }}
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
         <p v-else class="p-14 text-center text-sm text-slate-400">暂无匹配记录。</p>
       </div>
-      <PaginationBar :page="page" :page-size="pageSize" :total="total" :busy="busy" :invalid="!!error" @change="paginate" />
+      <PaginationBar
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        :busy="busy"
+        :invalid="!!error"
+        @change="paginate"
+      />
     </template>
   </section>
 </template>

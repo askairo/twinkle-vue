@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (rel) => readFileSync(join(root, rel), 'utf8')
+const read = rel => readFileSync(join(root, rel), 'utf8')
 
-const compile = async (rel) => ts.transpileModule(await readFile(new URL(rel, import.meta.url), 'utf8'), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-}).outputText
+const compile = async rel =>
+  ts.transpileModule(await readFile(new URL(rel, import.meta.url), 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  }).outputText
 const asUrl = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
 
 test('auth-tab-session contract: localStorage token helpers + storage logout sync', () => {
@@ -63,7 +64,7 @@ beforeEach(() => {
 })
 
 const { getToken, setToken, clearToken, isTokenClearedEvent, TOKEN_KEY } = await import(
-  asUrl(await compile('../src/features/auth/token.ts')),
+  asUrl(await compile('../src/features/auth/token.ts'))
 )
 
 test('getToken migrates legacy sessionStorage into localStorage once', () => {

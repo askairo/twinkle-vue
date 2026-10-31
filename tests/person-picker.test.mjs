@@ -5,12 +5,17 @@ import ts from 'typescript'
 
 const folder = new URL('../.twinkle/person-picker-unit/', import.meta.url)
 await fs.mkdir(folder, { recursive: true })
-const source = await fs.readFile(new URL('../src/components/personPicker.ts', import.meta.url), 'utf8')
+const source = await fs.readFile(
+  new URL('../src/components/personPicker.ts', import.meta.url),
+  'utf8',
+)
 // Strip type-only import for transpile; keep runtime free of Vue.
 const stripped = source.replace(/import type \{ PersonCandidate \} from '\.\.\/api\/persons'\n/, '')
 await fs.writeFile(
   new URL('personPicker.mjs', folder),
-  ts.transpileModule(stripped, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText,
+  ts.transpileModule(stripped, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  }).outputText,
 )
 const {
   PERSON_PICKER_MAX,
@@ -41,7 +46,10 @@ test('applyPick replaces in single mode and appends until limit in multi mode', 
 })
 
 test('mergeResolved marks missing accounts inactive without inventing sensitive fields', () => {
-  const rows = mergeResolved(['alice', 'ghost'], [{ userId: 1, userName: 'alice', nickName: 'Alice' }])
+  const rows = mergeResolved(
+    ['alice', 'ghost'],
+    [{ userId: 1, userName: 'alice', nickName: 'Alice' }],
+  )
   assert.deepEqual(rows, [
     { userName: 'alice', nickName: 'Alice', userId: 1, inactive: false },
     { userName: 'ghost', nickName: 'ghost', inactive: true },

@@ -32,14 +32,28 @@ function requiredData<T>(data: T | undefined): T {
 export const personsApi = {
   /** 搜索启用账号；登录即可，不要求用户管理权限。 */
   search: async (query: PersonSearchQuery = {}, signal?: AbortSignal) =>
-    asCandidates(requiredData((await request<PersonCandidate[]>('/system/person-picker/search', { query: { ...query }, signal })).data)),
+    asCandidates(
+      requiredData(
+        (
+          await request<PersonCandidate[]>('/system/person-picker/search', {
+            query: { ...query },
+            signal,
+          })
+        ).data,
+      ),
+    ),
   /** 回显已选账号；仅返回仍启用者，缺失由 UI 标失效。 */
   resolve: async (userNames: string[], signal?: AbortSignal) => {
-    const names = [...new Set(userNames.map((name) => name.trim()).filter(Boolean))].slice(0, 30)
+    const names = [...new Set(userNames.map(name => name.trim()).filter(Boolean))].slice(0, 30)
     if (!names.length) return [] as PersonCandidate[]
     return asCandidates(
       requiredData(
-        (await request<PersonCandidate[]>('/system/person-picker/resolve', { query: { userNames: names.join(',') }, signal })).data,
+        (
+          await request<PersonCandidate[]>('/system/person-picker/resolve', {
+            query: { userNames: names.join(',') },
+            signal,
+          })
+        ).data,
       ),
     )
   },

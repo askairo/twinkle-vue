@@ -17,12 +17,24 @@ export function getToken(): string | null {
 
 export function setToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token)
-  try { sessionStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* ignore */
+  }
 }
 
 export function clearToken() {
-  try { localStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
-  try { sessionStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* ignore */
+  }
+  try {
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Other-tab logout / 401 cleared the shared token. */

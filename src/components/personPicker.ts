@@ -26,10 +26,16 @@ export function normalizeAccounts(values: string[] | undefined, max = PERSON_PIC
 
 /** 合并已选账号与 resolve 命中：未命中标 inactive。 */
 export function mergeResolved(accounts: string[], resolved: PersonCandidate[]): SelectedPerson[] {
-  const byName = new Map(resolved.map((row) => [row.userName, row]))
-  return normalizeAccounts(accounts).map((userName) => {
+  const byName = new Map(resolved.map(row => [row.userName, row]))
+  return normalizeAccounts(accounts).map(userName => {
     const hit = byName.get(userName)
-    if (hit) return { userName: hit.userName, nickName: hit.nickName || hit.userName, userId: hit.userId, inactive: false }
+    if (hit)
+      return {
+        userName: hit.userName,
+        nickName: hit.nickName || hit.userName,
+        userId: hit.userId,
+        inactive: false,
+      }
     return { userName, nickName: userName, inactive: true }
   })
 }
@@ -56,11 +62,14 @@ export function applyPick(
 }
 
 export function removeAccount(current: string[], userName: string): string[] {
-  return normalizeAccounts(current).filter((name) => name !== userName)
+  return normalizeAccounts(current).filter(name => name !== userName)
 }
 
 /** 展示文案：显示名优先，账号次之；失效加标记。 */
 export function displayLabel(person: SelectedPerson): string {
-  const base = person.nickName && person.nickName !== person.userName ? `${person.nickName}（${person.userName}）` : person.userName
+  const base =
+    person.nickName && person.nickName !== person.userName
+      ? `${person.nickName}（${person.userName}）`
+      : person.userName
   return person.inactive ? `${base}·失效` : base
 }

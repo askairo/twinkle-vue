@@ -41,11 +41,14 @@ async function load() {
   error.value = ''
   unauthorized.value = false
   try {
-    const result = await memosApi.list({
-      pageNum: page.value,
-      pageSize: pageSize.value,
-      keyword: appliedKeyword.value || undefined,
-    }, current.signal)
+    const result = await memosApi.list(
+      {
+        pageNum: page.value,
+        pageSize: pageSize.value,
+        keyword: appliedKeyword.value || undefined,
+      },
+      current.signal,
+    )
     if (current.signal.aborted) return
     rows.value = result.rows || []
     total.value = result.total ?? rows.value.length
@@ -136,25 +139,50 @@ function canCloseEditor() {
   return window.confirm('有未保存修改，确定关闭？')
 }
 
-onMounted(() => { void load() })
-onBeforeUnmount(() => { listController?.abort() })
+onMounted(() => {
+  void load()
+})
+onBeforeUnmount(() => {
+  listController?.abort()
+})
 </script>
 
 <template>
-  <PageHeader title="备忘" description="文档驱动最小 CRUD 演练模块：列表 + 右侧抽屉，无审批/附件/导出。" />
+  <PageHeader
+    title="备忘"
+    description="文档驱动最小 CRUD 演练模块：列表 + 右侧抽屉，无审批/附件/导出。"
+  />
   <section class="panel list-panel">
     <header class="list-toolbar">
       <div class="page-actions">
-        <button v-if="session.can('memo:add')" class="button" type="button" @click="openCreate"><Plus :size="16" />新建备忘</button>
+        <button v-if="session.can('memo:add')" class="button" type="button" @click="openCreate">
+          <Plus :size="16" />新建备忘
+        </button>
         <input v-model="keyword" class="field" placeholder="按标题搜索" @keyup.enter="search" />
-        <button class="button-secondary" type="button" :disabled="busy" @click="search">搜索</button>
-        <button class="button-secondary" type="button" :disabled="busy" @click="resetFilters">重置</button>
-        <button class="icon-button" type="button" aria-label="刷新备忘" :disabled="busy" @click="load"><RefreshCw :size="16" /></button>
+        <button class="button-secondary" type="button" :disabled="busy" @click="search">
+          搜索
+        </button>
+        <button class="button-secondary" type="button" :disabled="busy" @click="resetFilters">
+          重置
+        </button>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="刷新备忘"
+          :disabled="busy"
+          @click="load"
+        >
+          <RefreshCw :size="16" />
+        </button>
       </div>
     </header>
     <p v-if="busy" class="flex-1 p-10 text-center text-sm text-slate-400">正在加载…</p>
-    <p v-else-if="unauthorized" role="status" class="flex-1 p-12 text-center text-sm text-rose-600">当前账号无权查看备忘。</p>
-    <p v-else-if="error" role="alert" class="flex-1 p-12 text-center text-sm text-rose-600">{{ error }}</p>
+    <p v-else-if="unauthorized" role="status" class="flex-1 p-12 text-center text-sm text-rose-600">
+      当前账号无权查看备忘。
+    </p>
+    <p v-else-if="error" role="alert" class="flex-1 p-12 text-center text-sm text-rose-600">
+      {{ error }}
+    </p>
     <div v-else-if="rows.length" class="table-viewport">
       <table class="data-table whitespace-nowrap">
         <thead class="bg-slate-50 text-xs text-slate-400">
@@ -173,38 +201,108 @@ onBeforeUnmount(() => { listController?.abort() })
             <td class="px-5 py-4 text-slate-500">{{ row.createName || row.createBy || '—' }}</td>
             <td class="px-5 py-4 text-slate-400">{{ row.createTime || '—' }}</td>
             <td class="px-5 py-4 text-right">
-              <button v-if="session.can('memo:edit')" class="icon-button icon-button-ghost button-accent" type="button" :aria-label="`编辑备忘 ${row.id}`" @click="openEdit(row)"><Pencil :size="16" /></button>
-              <button v-if="session.can('memo:remove')" class="icon-button icon-button-ghost button-danger ml-2" type="button" :aria-label="`删除备忘 ${row.id}`" @click="remove(row)"><Trash2 :size="16" /></button>
+              <button
+                v-if="session.can('memo:edit')"
+                class="icon-button icon-button-ghost button-accent"
+                type="button"
+                :aria-label="`编辑备忘 ${row.id}`"
+                @click="openEdit(row)"
+              >
+                <Pencil :size="16" />
+              </button>
+              <button
+                v-if="session.can('memo:remove')"
+                class="icon-button icon-button-ghost button-danger ml-2"
+                type="button"
+                :aria-label="`删除备忘 ${row.id}`"
+                @click="remove(row)"
+              >
+                <Trash2 :size="16" />
+              </button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p v-else class="flex-1 p-12 text-center text-sm text-slate-400">还没有备忘，创建一个开始体验。</p>
-    <PaginationBar :page="page" :page-size="pageSize" :total="total" :busy="busy" :invalid="!!error" @change="paginate" />
+    <p v-else class="flex-1 p-12 text-center text-sm text-slate-400">
+      还没有备忘，创建一个开始体验。
+    </p>
+    <PaginationBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      :busy="busy"
+      :invalid="!!error"
+      @change="paginate"
+    />
   </section>
 
-  <DrawerPanel ref="modal" :title="editingId ? '编辑备忘' : '新建备忘'" :busy="saving" :before-close="canCloseEditor">
+  <DrawerPanel
+    ref="modal"
+    :title="editingId ? '编辑备忘' : '新建备忘'"
+    :busy="saving"
+    :before-close="canCloseEditor"
+  >
     <header class="dialog-header">
-      <h2 class="font-semibold" tabindex="-1" data-panel-focus>{{ editingId ? '编辑备忘' : '新建备忘' }}</h2>
-      <button class="icon-button" type="button" aria-label="关闭备忘表单" :disabled="saving" @click="modal?.requestClose()"><X :size="20" /></button>
+      <h2 class="font-semibold" tabindex="-1" data-panel-focus>
+        {{ editingId ? '编辑备忘' : '新建备忘' }}
+      </h2>
+      <button
+        class="icon-button"
+        type="button"
+        aria-label="关闭备忘表单"
+        :disabled="saving"
+        @click="modal?.requestClose()"
+      >
+        <X :size="20" />
+      </button>
     </header>
     <form class="drawer-form" @submit.prevent="save">
       <div class="drawer-body">
-        <label class="block text-sm">标题
-          <input v-model="form.title" class="field mt-2" required maxlength="200" :disabled="saving" />
+        <label class="block text-sm"
+          >标题
+          <input
+            v-model="form.title"
+            class="field mt-2"
+            required
+            maxlength="200"
+            :disabled="saving"
+          />
         </label>
-        <label class="mt-4 block text-sm">正文
-          <textarea v-model="form.content" class="field mt-2" rows="6" maxlength="10000" :disabled="saving" />
+        <label class="mt-4 block text-sm"
+          >正文
+          <textarea
+            v-model="form.content"
+            class="field mt-2"
+            rows="6"
+            maxlength="10000"
+            :disabled="saving"
+          />
         </label>
-        <label class="mt-4 block text-sm">备注
+        <label class="mt-4 block text-sm"
+          >备注
           <input v-model="form.remark" class="field mt-2" maxlength="1000" :disabled="saving" />
         </label>
-        <p v-if="formError" role="alert" class="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{{ formError }}</p>
+        <p
+          v-if="formError"
+          role="alert"
+          class="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700"
+        >
+          {{ formError }}
+        </p>
       </div>
       <footer class="dialog-footer drawer-footer">
-        <button type="button" class="button-secondary" :disabled="saving" @click="modal?.requestClose()">取消</button>
-        <button type="submit" class="button" :disabled="saving">{{ saving ? '保存中…' : '保存' }}</button>
+        <button
+          type="button"
+          class="button-secondary"
+          :disabled="saving"
+          @click="modal?.requestClose()"
+        >
+          取消
+        </button>
+        <button type="submit" class="button" :disabled="saving">
+          {{ saving ? '保存中…' : '保存' }}
+        </button>
       </footer>
     </form>
   </DrawerPanel>

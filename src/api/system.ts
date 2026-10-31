@@ -1,9 +1,19 @@
 import type { ApiResult } from './client'
 import type { User } from './session'
 
-export interface RoleOption { roleId: number | string; roleName: string }
-export interface PostOption { postId: number | string; postName: string }
-export interface TreeOption { id: number | string; label: string; children?: TreeOption[] }
+export interface RoleOption {
+  roleId: number | string
+  roleName: string
+}
+export interface PostOption {
+  postId: number | string
+  postName: string
+}
+export interface TreeOption {
+  id: number | string
+  label: string
+  children?: TreeOption[]
+}
 
 /** System editor field maps are selected by the existing resource registry; extras are explicit. */
 export interface SystemEditorResponse extends ApiResult<Record<string, unknown>> {

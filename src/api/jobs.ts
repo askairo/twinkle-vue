@@ -72,12 +72,16 @@ export const jobsApi = {
   run: (jobId: number | string, signal?: AbortSignal) =>
     request(`${jobBase}/run`, { method: 'PUT', body: { jobId }, signal }),
   remove: (jobIds: Array<number | string>, signal?: AbortSignal) =>
-    request(`${jobBase}/${jobIds.map(id => encodeURIComponent(String(id))).join(',')}`, { method: 'DELETE', signal }),
+    request(`${jobBase}/${jobIds.map(id => encodeURIComponent(String(id))).join(',')}`, {
+      method: 'DELETE',
+      signal,
+    }),
   logs: (query: JobLogQuery, signal?: AbortSignal) =>
     request<JobLogRow>(`${logBase}/list`, { query: { ...query }, signal }),
-  cleanLogs: (signal?: AbortSignal) =>
-    request(`${logBase}/clean`, { method: 'DELETE', signal }),
+  cleanLogs: (signal?: AbortSignal) => request(`${logBase}/clean`, { method: 'DELETE', signal }),
 }
 
-export const jobStatusLabel = (status?: string) => (status === '0' ? '正常' : status === '1' ? '暂停' : status || '—')
-export const jobLogStatusLabel = (status?: string) => (status === '0' ? '成功' : status === '1' ? '失败' : status || '—')
+export const jobStatusLabel = (status?: string) =>
+  status === '0' ? '正常' : status === '1' ? '暂停' : status || '—'
+export const jobLogStatusLabel = (status?: string) =>
+  status === '0' ? '成功' : status === '1' ? '失败' : status || '—'

@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, RefreshCw, Pencil, Trash2, Play, CirclePlay, Pause, ScrollText, X } from '@lucide/vue'
-import { ApiError } from '../api/client'
 import {
-  jobsApi,
-  jobStatusLabel,
-  type JobInput,
-  type JobRow,
-} from '../api/jobs'
+  Plus,
+  RefreshCw,
+  Pencil,
+  Trash2,
+  Play,
+  CirclePlay,
+  Pause,
+  ScrollText,
+  X,
+} from '@lucide/vue'
+import { ApiError } from '../api/client'
+import { jobsApi, jobStatusLabel, type JobInput, type JobRow } from '../api/jobs'
 import { useSession } from '../stores/session'
 import PaginationBar from '../components/PaginationBar.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -65,13 +70,16 @@ async function load() {
   error.value = ''
   unauthorized.value = false
   try {
-    const result = await jobsApi.list({
-      pageNum: page.value,
-      pageSize: pageSize.value,
-      jobName: applied.value.jobName || undefined,
-      jobGroup: applied.value.jobGroup || undefined,
-      status: applied.value.status || undefined,
-    }, current.signal)
+    const result = await jobsApi.list(
+      {
+        pageNum: page.value,
+        pageSize: pageSize.value,
+        jobName: applied.value.jobName || undefined,
+        jobGroup: applied.value.jobGroup || undefined,
+        status: applied.value.status || undefined,
+      },
+      current.signal,
+    )
     if (current.signal.aborted) return
     rows.value = result.rows || []
     total.value = result.total ?? rows.value.length
@@ -123,9 +131,7 @@ async function openEdit(row: JobRow) {
   editingId.value = row.jobId
   formError.value = ''
   try {
-    const detail = session.can('monitor:job:query')
-      ? await jobsApi.detail(row.jobId)
-      : row
+    const detail = session.can('monitor:job:query') ? await jobsApi.detail(row.jobId) : row
     form.value = {
       jobId: detail?.jobId ?? row.jobId,
       jobName: detail?.jobName || row.jobName,
@@ -227,20 +233,41 @@ function openLogs(row: JobRow) {
 }
 
 function canCloseEditor() {
-  return !saving.value && (JSON.stringify(form.value) === formBaseline.value || window.confirm('任务表单有未保存内容，确认关闭并放弃？'))
+  return (
+    !saving.value &&
+    (JSON.stringify(form.value) === formBaseline.value ||
+      window.confirm('任务表单有未保存内容，确认关闭并放弃？'))
+  )
 }
 
-onMounted(() => { void load() })
-onBeforeUnmount(() => { listController?.abort() })
+onMounted(() => {
+  void load()
+})
+onBeforeUnmount(() => {
+  listController?.abort()
+})
 </script>
 
 <template>
   <section class="panel list-panel">
     <PageHeader title="定时任务" list-focus />
-    <p v-if="!session.can('monitor:job:list')" role="alert" class="supplier-alert supplier-alert-error">暂无定时任务列表权限，请联系管理员。</p>
+    <p
+      v-if="!session.can('monitor:job:list')"
+      role="alert"
+      class="supplier-alert supplier-alert-error"
+    >
+      暂无定时任务列表权限，请联系管理员。
+    </p>
     <template v-else>
       <form class="list-toolbar" @submit.prevent="search">
-        <button v-if="session.can('monitor:job:add')" type="button" class="button" @click="openCreate"><Plus :size="16" />新建</button>
+        <button
+          v-if="session.can('monitor:job:add')"
+          type="button"
+          class="button"
+          @click="openCreate"
+        >
+          <Plus :size="16" />新建
+        </button>
         <input v-model="jobName" class="field" aria-label="任务名称" placeholder="任务名称" />
         <input v-model="jobGroup" class="field" aria-label="任务组" placeholder="任务组" />
         <select v-model="status" class="field" aria-label="状态">
@@ -249,8 +276,17 @@ onBeforeUnmount(() => { listController?.abort() })
           <option value="1">暂停</option>
         </select>
         <button class="button-secondary" :disabled="busy">搜索</button>
-        <button type="button" class="button-secondary" :disabled="busy" @click="resetFilters">重置</button>
-        <button type="button" class="button-secondary ml-auto" :disabled="busy || acting" @click="load"><RefreshCw :size="15" />刷新</button>
+        <button type="button" class="button-secondary" :disabled="busy" @click="resetFilters">
+          重置
+        </button>
+        <button
+          type="button"
+          class="button-secondary ml-auto"
+          :disabled="busy || acting"
+          @click="load"
+        >
+          <RefreshCw :size="15" />刷新
+        </button>
       </form>
       <div class="list-content" aria-live="polite" :aria-busy="busy">
         <p v-if="busy" class="p-14 text-center text-sm text-slate-400">正在加载…</p>
@@ -275,19 +311,69 @@ onBeforeUnmount(() => { listController?.abort() })
               <tr v-for="row in rows" :key="row.jobId" class="hover:bg-slate-50/50">
                 <td class="px-6 py-4 text-slate-700">{{ row.jobName }}</td>
                 <td class="px-6 py-4 text-slate-600">{{ row.jobGroup || '—' }}</td>
-                <td class="px-6 py-4 text-slate-600 max-w-xs truncate" :title="row.invokeTarget">{{ row.invokeTarget }}</td>
+                <td class="px-6 py-4 text-slate-600 max-w-xs truncate" :title="row.invokeTarget">
+                  {{ row.invokeTarget }}
+                </td>
                 <td class="px-6 py-4 font-mono text-xs text-slate-600">{{ row.cronExpression }}</td>
-                <td class="px-6 py-4"><span class="supplier-status" :data-status="row.status === '0' ? 'approved' : 'draft'">{{ jobStatusLabel(row.status) }}</span></td>
+                <td class="px-6 py-4">
+                  <span
+                    class="supplier-status"
+                    :data-status="row.status === '0' ? 'approved' : 'draft'"
+                    >{{ jobStatusLabel(row.status) }}</span
+                  >
+                </td>
                 <td class="px-6 py-4 text-slate-600 text-xs">{{ row.nextValidTime || '—' }}</td>
                 <td class="px-6 py-4 text-right">
                   <div class="inline-flex items-center gap-1">
-                    <button v-if="session.can('monitor:job:changeStatus')" type="button" class="icon-button icon-button-ghost button-accent" :aria-label="row.status === '0' ? `暂停 ${row.jobName}` : `恢复 ${row.jobName}`" :disabled="acting" @click="toggleStatus(row)">
+                    <button
+                      v-if="session.can('monitor:job:changeStatus')"
+                      type="button"
+                      class="icon-button icon-button-ghost button-accent"
+                      :aria-label="
+                        row.status === '0' ? `暂停 ${row.jobName}` : `恢复 ${row.jobName}`
+                      "
+                      :disabled="acting"
+                      @click="toggleStatus(row)"
+                    >
                       <Pause v-if="row.status === '0'" :size="16" /><CirclePlay v-else :size="16" />
                     </button>
-                    <button v-if="session.can('monitor:job:changeStatus')" type="button" class="icon-button icon-button-ghost button-accent" :aria-label="`立即执行 ${row.jobName}`" :disabled="acting" @click="runOnce(row)"><Play :size="16" /></button>
-                    <button type="button" class="icon-button icon-button-ghost" :aria-label="`日志 ${row.jobName}`" @click="openLogs(row)"><ScrollText :size="16" /></button>
-                    <button v-if="session.can('monitor:job:edit')" type="button" class="icon-button icon-button-ghost button-accent" :aria-label="`编辑 ${row.jobName}`" @click="openEdit(row)"><Pencil :size="16" /></button>
-                    <button v-if="session.can('monitor:job:remove')" type="button" class="icon-button icon-button-ghost button-danger" :aria-label="`删除 ${row.jobName}`" :disabled="acting" @click="remove(row)"><Trash2 :size="16" /></button>
+                    <button
+                      v-if="session.can('monitor:job:changeStatus')"
+                      type="button"
+                      class="icon-button icon-button-ghost button-accent"
+                      :aria-label="`立即执行 ${row.jobName}`"
+                      :disabled="acting"
+                      @click="runOnce(row)"
+                    >
+                      <Play :size="16" />
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-button icon-button-ghost"
+                      :aria-label="`日志 ${row.jobName}`"
+                      @click="openLogs(row)"
+                    >
+                      <ScrollText :size="16" />
+                    </button>
+                    <button
+                      v-if="session.can('monitor:job:edit')"
+                      type="button"
+                      class="icon-button icon-button-ghost button-accent"
+                      :aria-label="`编辑 ${row.jobName}`"
+                      @click="openEdit(row)"
+                    >
+                      <Pencil :size="16" />
+                    </button>
+                    <button
+                      v-if="session.can('monitor:job:remove')"
+                      type="button"
+                      class="icon-button icon-button-ghost button-danger"
+                      :aria-label="`删除 ${row.jobName}`"
+                      :disabled="acting"
+                      @click="remove(row)"
+                    >
+                      <Trash2 :size="16" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -296,47 +382,124 @@ onBeforeUnmount(() => { listController?.abort() })
         </div>
         <p v-else class="p-14 text-center text-sm text-slate-400">暂无匹配记录。</p>
       </div>
-      <PaginationBar :page="page" :page-size="pageSize" :total="total" :busy="busy" :invalid="!!error" @change="paginate" />
+      <PaginationBar
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        :busy="busy"
+        :invalid="!!error"
+        @change="paginate"
+      />
     </template>
 
-    <DrawerPanel ref="modal" :title="editingId ? '编辑定时任务' : '新建定时任务'" :busy="saving" :before-close="canCloseEditor">
+    <DrawerPanel
+      ref="modal"
+      :title="editingId ? '编辑定时任务' : '新建定时任务'"
+      :busy="saving"
+      :before-close="canCloseEditor"
+    >
       <header class="dialog-header">
-        <h2 class="font-semibold" tabindex="-1" data-panel-focus>{{ editingId ? '编辑定时任务' : '新建定时任务' }}</h2>
-        <button class="icon-button" type="button" aria-label="关闭任务表单" :disabled="saving" @click="modal?.requestClose()"><X :size="20" /></button>
+        <h2 class="font-semibold" tabindex="-1" data-panel-focus>
+          {{ editingId ? '编辑定时任务' : '新建定时任务' }}
+        </h2>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="关闭任务表单"
+          :disabled="saving"
+          @click="modal?.requestClose()"
+        >
+          <X :size="20" />
+        </button>
       </header>
       <form class="drawer-form" @submit.prevent="save">
         <div class="drawer-body">
-          <p v-if="formError" role="alert" class="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{{ formError }}</p>
-          <label class="block text-sm">任务名称<input v-model="form.jobName" class="field mt-2" required maxlength="64" :disabled="saving" /></label>
-          <label class="mt-4 block text-sm">任务组<input v-model="form.jobGroup" class="field mt-2" required maxlength="64" :disabled="saving" /></label>
-          <label class="mt-4 block text-sm">调用目标<input v-model="form.invokeTarget" class="field mt-2 font-mono text-xs" required maxlength="500" placeholder="bean.method()" :disabled="saving" /></label>
-          <label class="mt-4 block text-sm">Cron 表达式<input v-model="form.cronExpression" class="field mt-2 font-mono text-xs" required maxlength="255" :disabled="saving" /></label>
+          <p
+            v-if="formError"
+            role="alert"
+            class="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700"
+          >
+            {{ formError }}
+          </p>
+          <label class="block text-sm"
+            >任务名称<input
+              v-model="form.jobName"
+              class="field mt-2"
+              required
+              maxlength="64"
+              :disabled="saving"
+          /></label>
+          <label class="mt-4 block text-sm"
+            >任务组<input
+              v-model="form.jobGroup"
+              class="field mt-2"
+              required
+              maxlength="64"
+              :disabled="saving"
+          /></label>
+          <label class="mt-4 block text-sm"
+            >调用目标<input
+              v-model="form.invokeTarget"
+              class="field mt-2 font-mono text-xs"
+              required
+              maxlength="500"
+              placeholder="bean.method()"
+              :disabled="saving"
+          /></label>
+          <label class="mt-4 block text-sm"
+            >Cron 表达式<input
+              v-model="form.cronExpression"
+              class="field mt-2 font-mono text-xs"
+              required
+              maxlength="255"
+              :disabled="saving"
+          /></label>
           <div class="mt-4 grid grid-cols-2 gap-3">
-            <label class="block text-sm">计划策略
+            <label class="block text-sm"
+              >计划策略
               <select v-model="form.misfirePolicy" class="field mt-2" :disabled="saving">
                 <option value="1">立即执行</option>
                 <option value="2">执行一次</option>
                 <option value="3">放弃执行</option>
               </select>
             </label>
-            <label class="block text-sm">是否并发
+            <label class="block text-sm"
+              >是否并发
               <select v-model="form.concurrent" class="field mt-2" :disabled="saving">
                 <option value="0">允许</option>
                 <option value="1">禁止</option>
               </select>
             </label>
           </div>
-          <label class="mt-4 block text-sm">状态
+          <label class="mt-4 block text-sm"
+            >状态
             <select v-model="form.status" class="field mt-2" :disabled="saving">
               <option value="0">正常</option>
               <option value="1">暂停</option>
             </select>
           </label>
-          <label class="mt-4 block text-sm">备注<textarea v-model="form.remark" class="field mt-2" rows="3" maxlength="500" :disabled="saving" /></label>
+          <label class="mt-4 block text-sm"
+            >备注<textarea
+              v-model="form.remark"
+              class="field mt-2"
+              rows="3"
+              maxlength="500"
+              :disabled="saving"
+            />
+          </label>
         </div>
         <footer class="dialog-footer drawer-footer">
-          <button type="button" class="button-secondary" :disabled="saving" @click="modal?.requestClose()">取消</button>
-          <button type="submit" class="button" :disabled="saving">{{ saving ? '保存中…' : '保存' }}</button>
+          <button
+            type="button"
+            class="button-secondary"
+            :disabled="saving"
+            @click="modal?.requestClose()"
+          >
+            取消
+          </button>
+          <button type="submit" class="button" :disabled="saving">
+            {{ saving ? '保存中…' : '保存' }}
+          </button>
         </footer>
       </form>
     </DrawerPanel>

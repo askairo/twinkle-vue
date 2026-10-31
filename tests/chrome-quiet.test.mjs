@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (rel) => readFileSync(join(root, rel), 'utf8')
+const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('chrome-quiet shared contract: ghost chrome + quiet sidebar + neutralized login', () => {
   const css = read('src/ui.css')

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (rel) => readFileSync(join(root, rel), 'utf8')
+const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('workspace-main-empty shared outlet fallback: no bare page-bg when tab lacks Component/route', () => {
   const layout = read('src/layouts/WorkspaceLayout.vue')

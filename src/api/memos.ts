@@ -34,9 +34,14 @@ function required<T>(data: T | undefined): T {
 }
 
 export const memosApi = {
-  list: (query: MemoQuery, signal?: AbortSignal) => request<MemoRow>(base, { query: { ...query }, signal }),
-  detail: async (id: string, signal?: AbortSignal) => required((await request<MemoRow>(`${base}/${encodeURIComponent(id)}`, { signal })).data),
-  create: async (body: MemoInput, signal?: AbortSignal) => required((await request<string>(base, { method: 'POST', body, signal })).data),
-  update: (id: string, body: MemoInput, signal?: AbortSignal) => request(`${base}/${encodeURIComponent(id)}`, { method: 'PUT', body, signal }),
-  remove: (id: string, signal?: AbortSignal) => request(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE', signal }),
+  list: (query: MemoQuery, signal?: AbortSignal) =>
+    request<MemoRow>(base, { query: { ...query }, signal }),
+  detail: async (id: string, signal?: AbortSignal) =>
+    required((await request<MemoRow>(`${base}/${encodeURIComponent(id)}`, { signal })).data),
+  create: async (body: MemoInput, signal?: AbortSignal) =>
+    required((await request<string>(base, { method: 'POST', body, signal })).data),
+  update: (id: string, body: MemoInput, signal?: AbortSignal) =>
+    request(`${base}/${encodeURIComponent(id)}`, { method: 'PUT', body, signal }),
+  remove: (id: string, signal?: AbortSignal) =>
+    request(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE', signal }),
 }

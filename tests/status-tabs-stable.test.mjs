@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (rel) => readFileSync(join(root, rel), 'utf8')
+const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('status-tabs-stable shared contract: constant weight, ui.css only, views use status-tabs', () => {
   const css = read('src/ui.css')
@@ -20,7 +20,8 @@ test('status-tabs-stable shared contract: constant weight, ui.css only, views us
   assert.match(css, /font-variant-numeric:tabular-nums/)
 
   // Active: color + bottom edge only — no font-weight bump in the active rule
-  const activeRe = /\.status-tabs button\[aria-current="page"\],\.status-tabs button\[aria-selected="true"\],\.supplier-tabs button\[aria-current="page"\],\.supplier-tabs button\[aria-selected="true"\]\s*\{([^}]*)\}/
+  const activeRe =
+    /\.status-tabs button\[aria-current="page"\],\.status-tabs button\[aria-selected="true"\],\.supplier-tabs button\[aria-current="page"\],\.supplier-tabs button\[aria-selected="true"\]\s*\{([^}]*)\}/
   const active = css.match(activeRe)
   assert.ok(active, 'active status-tabs rule missing')
   assert.match(active[1], /color:var\(--accent-ink\)/)

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (rel) => readFileSync(join(root, rel), 'utf8')
+const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edge, list-toolbar', () => {
   const css = read('src/ui.css')
@@ -17,9 +17,15 @@ test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edg
   const system = read('src/views/SystemListView.vue')
 
   // Tab active: bottom accent only, no accent-bg fill
-  assert.match(css, /\.workspace-tab\[data-active="true"\]\s*\{[^}]*border-bottom-color:var\(--accent-ink\)/)
+  assert.match(
+    css,
+    /\.workspace-tab\[data-active="true"\]\s*\{[^}]*border-bottom-color:var\(--accent-ink\)/,
+  )
   assert.match(css, /\.workspace-tab\[data-active="true"\]\s*\{[^}]*background:transparent/)
-  assert.doesNotMatch(css, /\.workspace-tab\[data-active="true"\]\s*\{[^}]*background:var\(--accent-bg\)/)
+  assert.doesNotMatch(
+    css,
+    /\.workspace-tab\[data-active="true"\]\s*\{[^}]*background:var\(--accent-bg\)/,
+  )
 
   // Shared status pills live in ui.css; feature CSS must not redefine them
   assert.match(css, /\.status-pill,\.supplier-status/)
@@ -35,7 +41,6 @@ test('toolbar-cta-status-tabs shared contract: CTA layers, status pills, tab edg
   assert.match(defs, /class="button"[^>]*>[\s\S]*?绘制流程/)
   assert.match(memos, /button-secondary[^>]*>[\s\S]*?搜索/)
   assert.match(system, /button-secondary[^>]*>搜索</)
-
 
   // list-toolbar + page-actions rhythm on representative pages
   assert.match(biz, /class="list-toolbar"/)

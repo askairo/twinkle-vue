@@ -8,13 +8,16 @@ await fs.mkdir(folder, { recursive: true })
 const source = await fs.readFile(new URL('../src/components/randomId.ts', import.meta.url), 'utf8')
 await fs.writeFile(
   new URL('randomId.mjs', folder),
-  ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText,
+  ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  }).outputText,
 )
 const { randomId } = await import(new URL('randomId.mjs', folder).href)
 const uuidRe = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/
 
 test('randomId produces unique UUID-shaped ids with native crypto', () => {
-  const a = randomId(), b = randomId()
+  const a = randomId(),
+    b = randomId()
   assert.match(a, uuidRe)
   assert.match(b, uuidRe)
   assert.notEqual(a, b)
@@ -80,8 +83,14 @@ test('src call sites use shared randomId; no direct crypto.randomUUID outside he
     if (text.includes('crypto.randomUUID')) offenders.push(rel)
   }
   assert.deepEqual(offenders, [])
-  const edit = await fs.readFile(new URL('../src/views/BizExampleEditView.vue', import.meta.url), 'utf8')
-  const model = await fs.readFile(new URL('../src/features/bizexample/model.ts', import.meta.url), 'utf8')
+  const edit = await fs.readFile(
+    new URL('../src/views/BizExampleEditView.vue', import.meta.url),
+    'utf8',
+  )
+  const model = await fs.readFile(
+    new URL('../src/features/bizexample/model.ts', import.meta.url),
+    'utf8',
+  )
   assert.match(edit, /from ['"]\.\.\/components\/randomId['"]/)
   assert.match(model, /from ['"].*components\/randomId['"]/)
   assert.match(edit, /randomId\(\)/)

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const read = (rel) => readFileSync(join(root, rel), 'utf8')
+const read = rel => readFileSync(join(root, rel), 'utf8')
 
 test('list-search-reset: search/query CTAs have adjacent secondary 重置', () => {
   const memos = read('src/views/MemosView.vue')
@@ -26,7 +26,11 @@ test('list-search-reset: search/query CTAs have adjacent secondary 重置', () =
     ['DefinitionsView', defs],
   ]) {
     assert.match(src, /重置/, `${name} must expose 重置`)
-    assert.match(src, /button-secondary[^>]*>[\s\S]{0,80}重置|@click="resetFilters">重置|@click="[^"]*[Rr]eset[^"]*">重置/, `${name} reset must be secondary CTA`)
+    assert.match(
+      src,
+      /button-secondary[^>]*>[\s\S]{0,80}重置|@click="resetFilters">重置|@click="[^"]*[Rr]eset[^"]*">重置/,
+      `${name} reset must be secondary CTA`,
+    )
   }
 
   assert.match(memos, /function resetFilters\(\)/)

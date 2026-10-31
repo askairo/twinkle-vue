@@ -45,7 +45,8 @@ async function retry() {
   arm()
   try {
     const current = router.currentRoute.value
-    const same = current.fullPath === props.fullPath || menuKey(current.path) === menuKey(props.fullPath)
+    const same =
+      current.fullPath === props.fullPath || menuKey(current.path) === menuKey(props.fullPath)
     if (same) {
       // replace(same) is a no-op; re-accept restores activeTab.route for the outlet gate.
       workspace.accept(current, true)

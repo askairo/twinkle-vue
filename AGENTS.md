@@ -62,11 +62,15 @@ src/ui.css + src/style.css       共享控件与主题 token；业务 CSS 只做
 业务页运行在有界工作标签中（最多 8 个，含固定工作台）。规则全文：`docs/workspace-tabs.md`。
 
 ```ts
-import { useWorkspaceState, useWorkspaceLeave, useWorkspaceRouter } from '../features/workspace/context'
+import {
+  useWorkspaceState,
+  useWorkspaceLeave,
+  useWorkspaceRouter,
+} from '../features/workspace/context'
 
 useWorkspaceState(() => ({ dirty: dirty.value, busy: saving.value }))
 const allowWorkspaceLeave = useWorkspaceLeave()
-onBeforeRouteLeave((to) => allowWorkspaceLeave(to) || originalLeaveCheck())
+onBeforeRouteLeave(to => allowWorkspaceLeave(to) || originalLeaveCheck())
 const router = useWorkspaceRouter()
 ```
 
@@ -80,16 +84,16 @@ const router = useWorkspaceRouter()
 
 ## ui.css / WorkspaceLayout / PaginationBar / API / 权限
 
-| 主题 | 约定 |
-| --- | --- |
+| 主题         | 约定                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 样式单一来源 | `src/style.css` 引入 `src/ui.css`。按钮/输入/表格/分页/面板尺寸由 ui.css；主题色在 style.css。业务 CSS 不得覆盖 `.button` / `.field` 等皮肤，不得写回藏蓝/紫暗面。 |
-| 布局 | 全部业务路由共用全宽紧凑 `WorkspaceLayout`；登录页独立认证布局但控件同源。顶部工作标签替代面包屑与重复模块标题。 |
-| 菜单图标 | `model.ts` 的 `icon` 字符串必须对应 `WorkspaceLayout.vue` 的 `icons` 键；新增图标先改布局白名单再改菜单。 |
-| 分页 | `PaginationBar`：10/20/30/50/100；改 pageSize 回第 1 页并保留已应用筛选。普通列表默认 10；业务功能示例默认 30 且可保 URL 状态。必须走后端真实分页。 |
-| API | 统一 `src/api/client` 的 `request`；失败抛 `ApiError`；迟到响应用 AbortSignal / 代次失效，不污染新身份、已关抽屉或已卸载页。 |
-| 权限 | 与后端字符串对齐，如 `example:list` / `example:add`。`session.can` 只控 UI；后端 `@PreAuthorize` + 归属仍必须。 |
-| 主题 | 中性灰度 + 语义状态/遮罩/阴影；`--primary-ink` 供暗色反色按钮。见 `docs/theme.md`。 |
-| 审批进度 | 共用 `WorkflowProgress`；保留完整节点；processed ≠ 必过。见 `docs/workflow-progress.md`。仅在模块确有审批时接入。 |
+| 布局         | 全部业务路由共用全宽紧凑 `WorkspaceLayout`；登录页独立认证布局但控件同源。顶部工作标签替代面包屑与重复模块标题。                                                   |
+| 菜单图标     | `model.ts` 的 `icon` 字符串必须对应 `WorkspaceLayout.vue` 的 `icons` 键；新增图标先改布局白名单再改菜单。                                                          |
+| 分页         | `PaginationBar`：10/20/30/50/100；改 pageSize 回第 1 页并保留已应用筛选。普通列表默认 10；业务功能示例默认 30 且可保 URL 状态。必须走后端真实分页。                |
+| API          | 统一 `src/api/client` 的 `request`；失败抛 `ApiError`；迟到响应用 AbortSignal / 代次失效，不污染新身份、已关抽屉或已卸载页。                                       |
+| 权限         | 与后端字符串对齐，如 `example:list` / `example:add`。`session.can` 只控 UI；后端 `@PreAuthorize` + 归属仍必须。                                                    |
+| 主题         | 中性灰度 + 语义状态/遮罩/阴影；`--primary-ink` 供暗色反色按钮。见 `docs/theme.md`。                                                                                |
+| 审批进度     | 共用 `WorkflowProgress`；保留完整节点；processed ≠ 必过。见 `docs/workflow-progress.md`。仅在模块确有审批时接入。                                                  |
 
 常用 token：`--control-height`、`--control-radius`、`--drawer-width`、`--workspace-padding`、`--table-row-height` 等——改一处全局生效。
 
@@ -107,26 +111,26 @@ const router = useWorkspaceRouter()
 
 ## 验证命令
 
-| 场景 | 命令 |
-| --- | --- |
-| 默认（文档或窄 TS） | `npm run typecheck` |
-| 构建 | `npm run build`（内含 typecheck） |
-| 单元/节点测试 | `npm test` |
-| 工作标签 | `npm run test:tabs` |
-| 分页/UI | `npm run test:ui` 或 `npm run test:pagination` |
-| 抽屉样例 | `npm run test:bizexample:drawer` |
+| 场景                    | 命令                                                               |
+| ----------------------- | ------------------------------------------------------------------ |
+| 默认（文档或窄 TS）     | `npm run typecheck`                                                |
+| 构建                    | `npm run build`（内含 typecheck）                                  |
+| 单元/节点测试           | `npm test`                                                         |
+| 工作标签                | `npm run test:tabs`                                                |
+| 分页/UI                 | `npm run test:ui` 或 `npm run test:pagination`                     |
+| 抽屉样例                | `npm run test:bizexample:drawer`                                   |
 | 主题 / 进度 / 树 / 头像 | `npm run test:theme`、`test:progress`、`test:trees`、`test:header` |
 
 Browser 专项通常占用独立回环 **5178** + 本机 Chrome + 合成 API；端口被占须拒绝，**不要停别人的预览抢端口**。合成 API ≠ 引擎/数据库验收。只改 `AGENTS.md` / 文档时注明未改 TS，可跳过完整 `npm test`，但仍建议跑 `typecheck` 确认仓库基线可编译（可选）。
 
 ## 与后端文档的交叉引用
 
-| 前端 | 后端 |
-| --- | --- |
-| 本文模块接入清单 | `docs/business-module.md`（尤其 §6） |
-| 列表+抽屉+权限 UI | `docs/examples/minimal-crud.md` 前端最小形状 |
-| 分层与禁止生成器 | 后端根 `AGENTS.md`「AI 接入与样例」 |
-| 新机启动后再接业务 | `docs/new-machine.md` |
+| 前端               | 后端                                         |
+| ------------------ | -------------------------------------------- |
+| 本文模块接入清单   | `docs/business-module.md`（尤其 §6）         |
+| 列表+抽屉+权限 UI  | `docs/examples/minimal-crud.md` 前端最小形状 |
+| 分层与禁止生成器   | 后端根 `AGENTS.md`「AI 接入与样例」          |
+| 新机启动后再接业务 | `docs/new-machine.md`                        |
 
 前端专题（勿重复发明）：
 
@@ -134,6 +138,21 @@ Browser 专项通常占用独立回环 **5178** + 本机 Chrome + 合成 API；�
 - `docs/workspace-tabs.md` — 标签、缓存、脏忙、持久化边界
 - `docs/bizexample-workspace.md` — 复杂样例边界（按需裁剪）
 - `docs/workflow-progress.md` / `docs/workbench.md` / `docs/export-center.md` / `docs/personal-center.md` / `docs/theme.md`
+
+## 代码格式
+
+开发为主；提交前本地跑通门禁。CR 不靠手改缩进。
+
+| 用途        | 命令                                      |
+| ----------- | ----------------------------------------- |
+| 开发 format | `npm run format`（仓库根；Prettier 写盘） |
+| 门禁 format | `npm run format:check`                    |
+| 门禁 lint   | `npm run lint`                            |
+
+- 工具：**Prettier** + **ESLint**（`eslint-plugin-vue` + `typescript-eslint`；flat config `eslint.config.js`）。
+- IDE：VS Code / Cursor 启用 **Prettier** 为默认 formatter，并开 **format on save**；ESLint 扩展可选 autofix，但不替代 `npm run lint`。
+- 可选 pre-commit：可本地挂 `format:check` / `lint`；跳过方式随所用钩子文档，**非**仓库强制。
+- **CR mustFix**：`npm run format:check && npm run lint` 失败即打回。
 
 ## 工作区与交付
 

@@ -26,7 +26,11 @@
     "test:theme:neutral": "node tests/neutral-theme-browser.mjs",
     "test:trees:live": "node tests/system-tree-live.mjs",
     "test:theme": "node tests/theme-browser.mjs",
-    "test:theme:production": "npm run build && node tests/theme-production.mjs"
+    "test:theme:production": "npm run build && node tests/theme-production.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "@lucide/vue": "1.61.0",
@@ -37,11 +41,17 @@
     "vue-router": "4.6.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "4.3.3",
     "@vitejs/plugin-vue": "6.0.10",
+    "eslint": "^10.14.0",
+    "eslint-plugin-vue": "^10.12.0",
+    "globals": "^17.13.0",
     "playwright": "1.64.1",
+    "prettier": "^3.9.10",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
+    "typescript-eslint": "^8.72.1",
     "vite": "8.3.5",
     "vue-tsc": "3.3.13"
   }

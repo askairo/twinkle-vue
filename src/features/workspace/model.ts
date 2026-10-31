@@ -37,7 +37,13 @@ export function isMenuGroup(node: WorkspaceMenuNode): node is WorkspaceMenuGroup
  */
 export const workspaceMenus: WorkspaceMenuNode[] = [
   { path: '/', title: '工作台', icon: 'home' },
-  { path: '/biz-examples', title: '', permission: 'bizExample:list', icon: 'building', bizExample: true },
+  {
+    path: '/biz-examples',
+    title: '',
+    permission: 'bizExample:list',
+    icon: 'building',
+    bizExample: true,
+  },
   {
     title: '',
     joinPath: 'workflow-group',
@@ -50,9 +56,7 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
     title: '',
     joinPath: 'collab-group',
     icon: 'book',
-    children: [
-      { path: '/memos', title: '', permission: 'memo:list', icon: 'book' },
-    ],
+    children: [{ path: '/memos', title: '', permission: 'memo:list', icon: 'book' }],
   },
   {
     title: '',
@@ -88,7 +92,9 @@ export const workspaceMenus: WorkspaceMenuNode[] = [
 ]
 
 /** Flatten leaves for tabs, router allow-list, and title lookup. */
-export function workspaceLeaves(nodes: readonly WorkspaceMenuNode[] = workspaceMenus): WorkspaceMenuLeaf[] {
+export function workspaceLeaves(
+  nodes: readonly WorkspaceMenuNode[] = workspaceMenus,
+): WorkspaceMenuLeaf[] {
   return nodes.flatMap(node => (isMenuGroup(node) ? node.children : [node]))
 }
 
@@ -101,7 +107,10 @@ export interface RouterLabelNode {
   children?: RouterLabelNode[]
 }
 
-export interface MenuLabel { title: string; shortTitle?: string }
+export interface MenuLabel {
+  title: string
+  shortTitle?: string
+}
 
 function normPath(path: string | undefined): string {
   if (!path) return ''
@@ -156,7 +165,9 @@ function resolveLabel(
     const hit = index.byPerms.get(opts.permission)
     if (hit) return hit
   }
-  for (const key of [opts.joinPath, opts.path, opts.path?.replace(/^\//, '')].filter(Boolean) as string[]) {
+  for (const key of [opts.joinPath, opts.path, opts.path?.replace(/^\//, '')].filter(
+    Boolean,
+  ) as string[]) {
     const hit = index.byPath.get(key)
     if (hit) return hit
   }
@@ -175,7 +186,11 @@ export function hydrateWorkspaceMenus(
 ): string[] {
   const index = buildMenuLabelIndex(routers)
   const unmatched: string[] = []
-  const apply = (node: WorkspaceMenuNode, key: string, opts: { permission?: string; path?: string; joinPath?: string }) => {
+  const apply = (
+    node: WorkspaceMenuNode,
+    key: string,
+    opts: { permission?: string; path?: string; joinPath?: string },
+  ) => {
     const label = resolveLabel(index, opts)
     if (!label) {
       if (opts.path !== '/') unmatched.push(key)
@@ -189,7 +204,10 @@ export function hydrateWorkspaceMenus(
   }
   for (const node of nodes) {
     if (isMenuGroup(node)) {
-      apply(node, `group:${node.joinPath || node.title}`, { joinPath: node.joinPath, path: node.joinPath })
+      apply(node, `group:${node.joinPath || node.title}`, {
+        joinPath: node.joinPath,
+        path: node.joinPath,
+      })
       for (const child of node.children) {
         apply(child, child.path, { permission: child.permission, path: child.path })
       }
@@ -200,36 +218,64 @@ export function hydrateWorkspaceMenus(
   return unmatched
 }
 
-interface MenuTree { path: string; children?: MenuTree[] }
+interface MenuTree {
+  path: string
+  children?: MenuTree[]
+}
 export function hasBizExampleMenu(menus: MenuTree[]): boolean {
-  return menus.some(menu => menu.path.replace(/^\//, '') === 'biz-examples' || hasBizExampleMenu(menu.children || []))
+  return menus.some(
+    menu =>
+      menu.path.replace(/^\//, '') === 'biz-examples' || hasBizExampleMenu(menu.children || []),
+  )
 }
 export const workspaceTabId = (key: string) => 'workspace-tab-' + encodeURIComponent(key)
 export const workspacePanelId = (key: string) => 'workspace-panel-' + encodeURIComponent(key)
 export function menuKey(path: string) {
-  return workspaceLeaves().find(menu =>
-    menu.path === path
-    || (menu.path === '/biz-examples' && path.startsWith('/biz-examples/'))
-    || (menu.path === '/system/dict' && (path === '/system/dict' || path.startsWith('/system/dict/')))
-    || (menu.path === '/system/job' && (path === '/system/job' || path.startsWith('/system/job/')))
-  )?.path || 'unavailable'
+  return (
+    workspaceLeaves().find(
+      menu =>
+        menu.path === path ||
+        (menu.path === '/biz-examples' && path.startsWith('/biz-examples/')) ||
+        (menu.path === '/system/dict' &&
+          (path === '/system/dict' || path.startsWith('/system/dict/'))) ||
+        (menu.path === '/system/job' &&
+          (path === '/system/job' || path.startsWith('/system/job/'))),
+    )?.path || 'unavailable'
+  )
 }
 /** Restore only static authorized menu keys: no URLs, business IDs, queries or form data. */
-export function restoreMenuKeys(raw: unknown, allowed: readonly string[], current: string): string[] {
-  const keys = ['/', ...(Array.isArray(raw) ? raw : [])].filter((key, index, all): key is string => typeof key === 'string' && allowed.includes(key) && all.indexOf(key) === index)
+export function restoreMenuKeys(
+  raw: unknown,
+  allowed: readonly string[],
+  current: string,
+): string[] {
+  const keys = ['/', ...(Array.isArray(raw) ? raw : [])].filter(
+    (key, index, all): key is string =>
+      typeof key === 'string' && allowed.includes(key) && all.indexOf(key) === index,
+  )
   const limit = !keys.includes(current) ? MAX_WORKSPACE_TABS - 1 : MAX_WORKSPACE_TABS
   return keys.length <= limit ? keys : ['/', ...keys.filter(key => key !== '/').slice(-(limit - 1))]
 }
 /** FIFO uses opening order, not last activation; pinned home is never evicted. */
 export function fifoVictim(keys: readonly string[], incoming: string) {
-  return keys.includes(incoming) || keys.length < MAX_WORKSPACE_TABS ? undefined : keys.find(key => key !== '/')
+  return keys.includes(incoming) || keys.length < MAX_WORKSPACE_TABS
+    ? undefined
+    : keys.find(key => key !== '/')
 }
-export function recentFallback(keys: readonly string[], history: readonly string[], closing: string) {
+export function recentFallback(
+  keys: readonly string[],
+  history: readonly string[],
+  closing: string,
+) {
   return [...history].reverse().find(key => key !== closing && keys.includes(key)) || '/'
 }
 
 /** Keys to close relative to a pivot tab. Home `/` is never closable (pinned). */
-export function closeTargets(keys: readonly string[], pivot: string, mode: 'current' | 'left' | 'right' | 'others' | 'all'): string[] {
+export function closeTargets(
+  keys: readonly string[],
+  pivot: string,
+  mode: 'current' | 'left' | 'right' | 'others' | 'all',
+): string[] {
   const index = keys.indexOf(pivot)
   if (mode !== 'all' && index < 0) return []
   const closable = (key: string) => key !== '/'
