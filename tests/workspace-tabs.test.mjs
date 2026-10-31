@@ -100,4 +100,9 @@ test('WorkspaceLayout exposes desktop sidebar collapse with flyout and active ra
   assert.doesNotMatch(vue, /为下一次创造做好准备/)
   assert.doesNotMatch(vue, /Twinkle Scaffold/)
   assert.match(vue, /sidebar-version eyebrow/)
+  // Collapsed labels: primary title under icon (vertical stack); not dark-shell transplant
+  assert.match(vue, /sidebar-primary-label/)
+  assert.match(vue, /flex-direction:\s*column/)
+  assert.match(css, /--workspace-sidebar-collapsed-label/)
+  assert.doesNotMatch(vue, /theme-dark/)
 })

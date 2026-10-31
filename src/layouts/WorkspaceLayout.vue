@@ -228,8 +228,8 @@ onBeforeUnmount(() => {
       @click="closeMobile"
      >
       <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
-      <span class="sidebar-label truncate">{{ item.title }}</span>
-      <ChevronRight v-if="isActiveLeaf(item.path)" :size="14" class="sidebar-label ml-auto shrink-0"/>
+      <span class="sidebar-primary-label truncate">{{ item.title }}</span>
+      <ChevronRight v-if="isActiveLeaf(item.path)" :size="14" class="sidebar-chevron ml-auto shrink-0"/>
      </RouterLink>
      <div
       v-else
@@ -250,8 +250,8 @@ onBeforeUnmount(() => {
        @click="toggleGroup(item.title)"
       >
        <component :is="item.icon" :size="18" class="sidebar-icon shrink-0"/>
-       <span class="sidebar-label flex-1 truncate">{{ item.title }}</span>
-       <ChevronDown :size="14" class="sidebar-label shrink-0 transition-transform" :class="expanded[item.title] ? 'rotate-0' : '-rotate-90'"/>
+       <span class="sidebar-primary-label flex-1 truncate">{{ item.title }}</span>
+       <ChevronDown :size="14" class="sidebar-chevron shrink-0 transition-transform" :class="expanded[item.title] ? 'rotate-0' : '-rotate-90'"/>
       </button>
       <div v-show="expanded[item.title]" class="sidebar-inline-children space-y-1 border-l border-slate-100 ml-5 pl-2">
        <RouterLink
@@ -398,10 +398,32 @@ onBeforeUnmount(() => {
     justify-content: center; margin-bottom: 12px; padding-inline: 0; gap: 0;
   }
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-label,
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-chevron,
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-footer,
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-inline-children { display: none !important; }
+  /* Collapsed primary: icon above + short label below, centered (ERP rail look; Twinkle tokens) */
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-link {
-    justify-content: center; padding-inline: 0; gap: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 8px 2px;
+  }
+  .workspace-shell[data-sidebar-collapsed="true"] .sidebar-primary-label {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 1px;
+    flex: none;
+    font-size: var(--workspace-sidebar-collapsed-label);
+    line-height: 1.2;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .workspace-shell[data-sidebar-collapsed="true"] .sidebar-link.is-active {
     background: color-mix(in srgb, var(--accent-bg) 80%, transparent);
