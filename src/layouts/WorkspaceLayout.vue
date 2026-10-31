@@ -27,6 +27,7 @@ import {
   ListTree,
   Briefcase,
   Paperclip,
+  Download,
   X,
 } from '@lucide/vue'
 import { useSession } from '../stores/session'
@@ -301,6 +302,10 @@ function menuTarget(path: string) {
 function isActiveLeaf(path: string) {
   return menuKey(route.path) === path
 }
+/** Topbar export-center chrome: reuse tab if open (same as sidebar menuTarget). */
+function openExports() {
+  void router.push(menuTarget('/exports'))
+}
 function groupActive(item: NavGroup) {
   return item.children.some(child => isActiveLeaf(child.path))
 }
@@ -446,6 +451,17 @@ onBeforeUnmount(() => {
       <WorkspaceTabs />
       <div class="workspace-account">
         <ThemeButton />
+        <button
+          v-if="session.exportsEnabled"
+          type="button"
+          class="icon-button icon-button-ghost icon-button-chrome"
+          aria-label="导出中心"
+          title="导出中心"
+          :aria-current="isActiveLeaf('/exports') ? 'page' : undefined"
+          @click="openExports"
+        >
+          <Download :size="16" />
+        </button>
         <TodoReminder v-if="session.workbenchVersion >= 2" />
         <button
           type="button"
